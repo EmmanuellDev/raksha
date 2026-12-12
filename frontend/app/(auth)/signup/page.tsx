@@ -20,7 +20,7 @@ export default function SignupPage() {
         pinMaxLength={config.pinMaxLength}
         sendOtp={(phone, containerId) => sendOtp(config.firebase, phone, containerId)}
         register={register}
-        onDone={() => router.replace("/")}
+        onDone={() => router.replace("/home")}
       />
       <p className="text-center text-sm text-text-500">
         Already registered? <Link href="/login" className={linkClass}>Log in</Link>

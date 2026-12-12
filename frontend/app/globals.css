@@ -3,6 +3,7 @@
 @import "../styles/auth.css";
 @import "../styles/dash.css";
 @import "../styles/shield.css";
+@import "../styles/landing.css";
 
 html {
   color-scheme: dark;

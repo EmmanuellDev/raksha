@@ -25,8 +25,8 @@ describe("shell helpers", () => {
   });
 
   it("matches the current section and its title", () => {
-    expect(isActive("/", "/")).toBe(true);
-    expect(isActive("/shield/4", "/")).toBe(false);
+    expect(isActive("/home", "/home")).toBe(true);
+    expect(isActive("/shield/4", "/home")).toBe(false);
     expect(isActive("/shield/4", "/shield")).toBe(true);
     expect(titleFor("/shield/4")).toBe("Scam Shield");
     expect(titleFor("/nowhere")).toBe("Raksha");
