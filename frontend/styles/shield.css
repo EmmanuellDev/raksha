@@ -219,3 +219,37 @@
     .wallet-amount { transition: none; }
   }
 }
+
+/* Family: the live avatar preview and the two role tiles. */
+@layer components {
+  .family-preview {
+    width: 3.75rem;
+    height: 3.75rem;
+    font-size: 1.1rem;
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-text-100) 8%, transparent);
+    transition: background 300ms ease;
+  }
+  .family-role {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem;
+    border-radius: 1rem;
+    text-align: left;
+    color: var(--color-text-300);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 10%, transparent);
+    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+  }
+  .family-role:hover { border-color: color-mix(in oklab, var(--color-text-100) 25%, transparent); }
+  .family-role-on,
+  .family-role-on:hover {
+    color: var(--color-ember-300);
+    border-color: var(--color-ember-500);
+    background: color-mix(in oklab, var(--color-ember-500) 12%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .family-preview, .family-role { transition: none; }
+  }
+}
