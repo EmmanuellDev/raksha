@@ -1,15 +1,14 @@
-"""RiskService: one fine-tuned model for scam scoring (Scam Shield) and risk pricing (Weather Cover)."""
+"""RiskService: the fine-tuned model scores calls for Scam Shield. Weather Cover pricing is rule-based (Phase 6)."""
 from app.clients.risk_model_client import RiskModelClient
 from app.core.errors import AppError, ErrorCode
 from app.models.enums import Verdict
-from app.schemas.risk import CallRisk, ModelScore, PriceRisk, RiskProfile
-from app.services.risk_labels import PRICE_LABELS, SCAM_LABELS, TASK_PRICE_RISK, TASK_SCAM_CALL
+from app.schemas.risk import CallRisk, ModelScore
+from app.services.risk_labels import SCAM_LABELS, TASK_SCAM_CALL
 
 # A SUSPICIOUS call counts half towards scam probability: it shows pressure or probing but no money demand yet.
 SUSPICIOUS_SCAM_WEIGHT = 0.5
 
 _SCAM_PREFIX, _SAFE_PREFIX, _SUSPICIOUS = "SCAM_", "SAFE_", "SUSPICIOUS"
-_BAND_PREFIX = "BAND_"
 
 
 class RiskService:
@@ -31,12 +30,6 @@ class RiskService:
         probability = min(1.0, p_scam + SUSPICIOUS_SCAM_WEIGHT * p_suspicious)
         return CallRisk(verdict=verdict, scam_type=scam_type, scam_probability=probability,
                         label=result.label, model_id=result.model_id)
-
-    def price_risk(self, profile: RiskProfile) -> PriceRisk:
-        result = self._checked(self._client.score(TASK_PRICE_RISK, profile.model_dump()), PRICE_LABELS)
-        label = result.label
-        return PriceRisk(label=label, band=int(label.removeprefix(_BAND_PREFIX)),
-                         confidence=result.probabilities[label], model_id=result.model_id)
 
     @staticmethod
     def _checked(result: ModelScore, allowed: tuple[str, ...]) -> ModelScore:

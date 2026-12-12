@@ -6,8 +6,8 @@ import pytest
 
 from app.core.errors import AppError, ErrorCode
 from app.models.enums import Verdict
-from app.schemas.risk import ModelScore, RiskProfile
-from app.services.risk_labels import PRICE_LABELS, SCAM_LABELS
+from app.schemas.risk import ModelScore
+from app.services.risk_labels import SCAM_LABELS
 from app.services.risk_service import SUSPICIOUS_SCAM_WEIGHT, RiskService
 
 
@@ -46,22 +46,6 @@ def test_verdict_uses_grouped_probability_not_top_label():
 def test_safe_verdict():
     risk = service("SAFE_DELIVERY", dist(SCAM_LABELS, SAFE_DELIVERY=0.9)).score_call("t")
     assert risk.verdict == Verdict.SAFE and risk.scam_type is None and risk.scam_probability < 0.1
-
-
-PROFILE = RiskProfile(occupation="fisher", district="Puri", peril="cyclone", weekly_income_inr=3500,
-                      coverage_amount_inr=20000)
-
-
-def test_price_band():
-    risk = service("BAND_4", dist(PRICE_LABELS, BAND_4=0.7)).price_risk(PROFILE)
-    assert risk.band == 4 and risk.label == "BAND_4"
-    assert math.isclose(risk.confidence, 0.7)
-
-
-def test_price_rejects_retired_refusal_label():
-    probs = dict.fromkeys(PRICE_LABELS, 0.1) | {"REFUSE_UNAFFORDABLE": 0.5}
-    with pytest.raises(AppError):
-        service("REFUSE_UNAFFORDABLE", probs).price_risk(PROFILE)
 
 
 def test_labels_outside_contract_rejected():

@@ -31,6 +31,6 @@ def test_binary_scam_detection():
 
 
 def test_gate():
-    good = {"scam_call": {"scam_detection": {"recall": 0.9}}, "price_risk": {"macro_f1": 0.75}}
-    bad = {"scam_call": {"scam_detection": {"recall": 0.8}}, "price_risk": {"macro_f1": 0.75}}
+    good = {"scam_call": {"scam_detection": {"recall": 0.9}}, "price_risk": {"macro_f1": 0.1}}
+    bad = {"scam_call": {"scam_detection": {"recall": 0.8}}, "price_risk": {"macro_f1": 0.9}}
     assert gate(good) and not gate(bad)

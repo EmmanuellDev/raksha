@@ -538,6 +538,11 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
   - Gate: scam-detection recall ≥ 0.85 and pricing macro-F1 ≥ 0.70.
 - **Backend:** `risk_service.score_call` returns a verdict from grouped probabilities, plus the scam type and `scam_probability` (SUSPICIOUS counts as 0.5). `price_risk` returns the band, or a refusal, with a confidence.
 - **Tests:** ml data prep, metrics and serving; backend client error mapping, service mapping, and a check that the label files are identical.
+- **Result (12 Dec):**
+  - **Training:** `Qwen/Qwen3.5-2B` with LoRA through AutoScientist (run `03f7bbfb…`, about 50 min). Qwen3.5 0.8B isn't offered.
+  - **Holdout scores:** scam detection has recall 0.988 and precision 0.966 (call-type macro-F1 0.83). The weak class is `SUSPICIOUS`, with recall 0.40. Latency is about 1.1 s per call on the M4 GPU in fp16, using about 4.5 GB of RAM.
+  - **Pricing dropped from the model:** the generated bands were noise (macro-F1 0.15, and a lookup baseline gets 0.23). Bands and refusals move to Phase 6 rules, and `RiskService` exposes only `score_call`.
+  - **Data gap:** only about 3% of the transcripts are in Devanagari. Check this against real Gnani Hindi output in Phase 5.
 
 ### Phase 5: Scam Shield end to end (about 3 hours)
 - Clients: `gnani_client` (speech-to-text and text-to-speech) and `prune_client` (LLM).
@@ -558,7 +563,7 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
 
 ### Phase 6: Weather Cover, Scam-Loss Cover and wallet (about 3 hours)
 - Services:
-  - `pricing_service`: Adaption `price_risk` plus a safety-score discount capped at `SAFETY_DISCOUNT_MAX_PCT`; the Scam-Loss Cover rule.
+  - `pricing_service`: a rule-based risk band (district × peril table plus an occupation exposure adjustment, in config; this replaces the model `price_risk`, see the Phase 4 result), the refusal rules (over-insured, unaffordable, certain loss, plus the existing four), and a safety-score discount capped at `SAFETY_DISCOUNT_MAX_PCT`; the Scam-Loss Cover rule.
   - `policy_service`: quote from voice or text (Gnani STT → Prune extracts what is being insured → pricing → spoken quote or refusal), activate, and handle status changes (`POLICY_INVALID_STATE`).
   - `wallet_service`: premium debits and payout credits, plus `INSUFFICIENT_WALLET_BALANCE`.
   - `weather_client` (Open-Meteo).

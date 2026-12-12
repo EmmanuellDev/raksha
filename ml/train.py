@@ -12,6 +12,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import zstandard
+
 from common.adaption_api import AdaptionApi
 from common.settings import AdaptionSettings
 
@@ -108,9 +110,24 @@ def download(api: AdaptionApi) -> None:
     archive = api.download_run(latest["experiment_id"], run_dir / "best-checkpoint.tgz")
     target = run_dir / "checkpoint"
     target.mkdir(parents=True, exist_ok=True)
+    extract(archive, target)
+    print(f"extracted to {target}: {sorted(p.name for p in target.rglob('*') if p.is_file())[:12]}")
+
+
+ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+
+
+def extract(archive: Path, target: Path) -> None:
+    """Adaption serves the checkpoint as a zstd-compressed tar (despite the .tgz name); gzip is accepted too."""
+    with archive.open("rb") as raw:
+        if raw.read(4) == ZSTD_MAGIC:
+            raw.seek(0)
+            with zstandard.ZstdDecompressor().stream_reader(raw) as stream:
+                with tarfile.open(fileobj=stream, mode="r|") as tar:
+                    tar.extractall(target, filter="data")
+            return
     with tarfile.open(archive) as tar:
         tar.extractall(target, filter="data")
-    print(f"extracted to {target}: {sorted(p.name for p in target.rglob('*') if p.is_file())[:12]}")
 
 
 def main() -> None:

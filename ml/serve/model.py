@@ -7,8 +7,28 @@ import copy
 from pathlib import Path
 
 import torch
-from peft import PeftModel
+from peft import LoraConfig, get_peft_model, set_peft_model_state_dict
+from safetensors.torch import load_file
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+# AutoScientist trains on the multimodal Qwen3.5 class (text layers under model.language_model.*); we serve the
+# text-only class (model.*). Same weights, different names, so adapter keys are renamed on load.
+_MULTIMODAL_PREFIX = "base_model.model.model.language_model."
+_TEXT_PREFIX = "base_model.model.model."
+
+
+def load_adapter(base, adapter: Path):
+    """Attach the LoRA adapter and fail loudly unless every adapter tensor lands on a model weight."""
+    model = get_peft_model(base, LoraConfig.from_pretrained(str(adapter)))
+    weights = load_file(str(adapter / "adapter_model.safetensors"))
+    renamed = {key.replace(_MULTIMODAL_PREFIX, _TEXT_PREFIX, 1): value for key, value in weights.items()}
+    result = set_peft_model_state_dict(model, renamed)
+    expected = {key for key in model.state_dict() if "lora_" in key}
+    missing = sorted(key for key in result.missing_keys if "lora_" in key)
+    if result.unexpected_keys or missing or len(weights) != len(expected):
+        raise RuntimeError(f"adapter did not load cleanly: {len(weights)} tensors for {len(expected)} LoRA weights, "
+                           f"missing={missing[:3]} unexpected={list(result.unexpected_keys)[:3]}")
+    return model
 
 
 class LoraLabelScorer:
@@ -18,7 +38,7 @@ class LoraLabelScorer:
             raise RuntimeError(f"RISK_ADAPTER_DIR has no adapter_config.json: {adapter}")
         tokenizer_source = adapter if (adapter / "tokenizer_config.json").is_file() else base_model
         base = AutoModelForCausalLM.from_pretrained(base_model, dtype=getattr(torch, dtype))
-        model = PeftModel.from_pretrained(base, str(adapter))
+        model = load_adapter(base, adapter)
         self._init(AutoTokenizer.from_pretrained(tokenizer_source), model, device,
                    f"{base_model}+{adapter.parent.name}")
 

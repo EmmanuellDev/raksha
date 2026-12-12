@@ -17,7 +17,6 @@ RESULTS_PATH = Path("eval/results.json")
 README_PATH = Path("README.md")
 BEGIN, END = "<!-- METRICS:BEGIN -->", "<!-- METRICS:END -->"
 SCAM_RECALL_GATE = 0.85
-PRICE_MACRO_F1_GATE = 0.70
 REQUEST_TIMEOUT_SECONDS = 60
 
 
@@ -50,15 +49,16 @@ def evaluate(rows: list[dict], base_url: str) -> dict:
 
 
 def gate(results: dict) -> bool:
-    return (results["scam_call"]["scam_detection"]["recall"] >= SCAM_RECALL_GATE
-            and results["price_risk"]["macro_f1"] >= PRICE_MACRO_F1_GATE)
+    """Scam Shield is the model's only production use. Pricing is still scored for the record: its generated bands were
+    near-random (44% agree within the same district x peril), so Weather Cover bands come from a rule table."""
+    return results["scam_call"]["scam_detection"]["recall"] >= SCAM_RECALL_GATE
 
 
-def markdown(results: dict) -> str:
+def markdown(results: dict, device: str) -> str:
     scam, price = results["scam_call"], results["price_risk"]
     detect = scam["scam_detection"]
     lines = [BEGIN, f"Model `{results['model_id']}`, holdout of {results['holdout_rows']} rows "
-             f"(latency p50 {results['latency_ms']['p50']} ms, p95 {results['latency_ms']['p95']} ms, CPU).", "",
+             f"(latency p50 {results['latency_ms']['p50']} ms, p95 {results['latency_ms']['p95']} ms, {device}).", "",
              "| Task | Accuracy | Macro-F1 | Scam detection precision | Scam detection recall |",
              "|---|---|---|---|---|",
              f"| Scam call | {scam['accuracy']:.3f} | {scam['macro_f1']:.3f} | {detect['precision']:.3f} | "
@@ -85,9 +85,10 @@ def main() -> int:
     results["gate_passed"] = gate(results)
     RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     RESULTS_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    write_readme_block(markdown(results))
-    print(markdown(results))
-    print("GATE PASSED" if results["gate_passed"] else "GATE FAILED: propose the Gemma 3 4B retrain")
+    block = markdown(results, f"{settings.RISK_MODEL_DEVICE} {settings.RISK_MODEL_DTYPE}")
+    write_readme_block(block)
+    print(block)
+    print("GATE PASSED" if results["gate_passed"] else "GATE FAILED: see eval/results.json before retraining")
     return 0 if results["gate_passed"] else 1
 
 
