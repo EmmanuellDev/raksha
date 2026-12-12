@@ -529,7 +529,7 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
 - **Data:** `ml/generate_dataset.py` uses Adaption Invent with estimate first: 800 scam-call rows plus 700 pricing rows, 150 credits.
   - Transcripts are in Hindi, Hinglish and English. There's no Odia, because Gnani STT can't transcribe it.
   - `ml/prepare_dataset.py` checks and cleans the rows, then makes a stratified split. The holdout set stays local.
-- **Training:** `ml/train.py` runs AutoScientist with LoRA SFT on `Qwen/Qwen3.5-0.8B` (minimum 1,000 rows). The fallback is `google/gemma-3-4b-it`.
+- **Training:** `ml/train.py` runs AutoScientist with LoRA SFT on `Qwen/Qwen3.5-2B` (minimum 1,000 rows). The fallback is `Qwen/Qwen3.5-4B`.
 - **Serving:** Adaption doesn't host trained checkpoints, so the LoRA adapter is served by our own `ml/serve` (FastAPI, CPU, port `RISK_MODEL_PORT`).
   - Probabilities come from a softmax over each label's log-likelihood.
   - The backend calls it through `risk_model_client` (`RISK_MODEL_BASE_URL`, `PROVIDER_TIMEOUT_SECONDS`). This replaces `ADAPTION_MODEL_ID` and the "inference API".
