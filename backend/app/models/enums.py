@@ -31,7 +31,8 @@ class PolicyStatus(StrEnum):
 
 
 class TriggerSource(StrEnum):
-    OPEN_METEO = "open_meteo"
+    OPEN_METEO = "open_meteo"  # earlier forecast provider: kept so its recorded events still load
+    WEATHERAPI = "weatherapi"
     SIMULATED = "simulated"
 
 

@@ -1,4 +1,10 @@
-"""Open-Meteo daily forecast (no API key). Used for Weather Cover triggers and the EVENT_IMMINENT refusal."""
+"""WeatherAPI.com daily forecast. Used for Weather Cover triggers and the EVENT_IMMINENT refusal.
+
+A keyed provider: its quota belongs to this app, unlike a keyless one rate-limited per IP, which shared hosting IPs
+use up. Callers ask for readings by the names in config/pricing.json (WeatherField); READINGS maps each name to
+WeatherAPI's data for one forecast day. Days are in the location's local time (Asia/Kolkata for Odisha).
+"""
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -10,6 +16,15 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 
 TIMEZONE = "Asia/Kolkata"
+PROVIDER = "weatherapi"
+
+READINGS: dict[str, Callable[[dict], object]] = {
+    "wind_speed_10m_max": lambda day: day["day"]["maxwind_kph"],
+    # The daily summary has no gust figure, so the day's strongest hourly gust stands in for it.
+    "wind_gusts_10m_max": lambda day: max(hour["gust_kph"] for hour in day["hour"]),
+    "precipitation_sum": lambda day: day["day"]["totalprecip_mm"],
+    "temperature_2m_max": lambda day: day["day"]["maxtemp_c"],
+}
 
 
 @dataclass(frozen=True)
@@ -20,25 +35,27 @@ class DailyReading:
 
 class WeatherClient:
     def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
-        self._client = httpx.Client(base_url=settings.OPEN_METEO_BASE_URL, timeout=settings.PROVIDER_TIMEOUT_SECONDS,
+        self._key = settings.WEATHERAPI_KEY
+        self._client = httpx.Client(base_url=settings.WEATHERAPI_BASE_URL, timeout=settings.PROVIDER_TIMEOUT_SECONDS,
                                     transport=transport)
 
     def daily_forecast(self, lat: float, lon: float, fields: list[str], days: int) -> list[DailyReading]:
         """Today first, then the following days."""
-        response = send(self._client, "GET", "/v1/forecast", provider="open_meteo", operation="forecast",
+        unknown = [f for f in fields if f not in READINGS]
+        if unknown:
+            raise AppError(ErrorCode.WEATHER_PROVIDER_ERROR, f"{PROVIDER}: no reading named {unknown}")
+        response = send(self._client, "GET", "/v1/forecast.json", provider=PROVIDER, operation="forecast",
                         error_code=ErrorCode.WEATHER_PROVIDER_ERROR,
-                        params={"latitude": lat, "longitude": lon, "daily": ",".join(fields), "timezone": TIMEZONE,
-                                "forecast_days": days})
+                        params={"key": self._key, "q": f"{lat},{lon}", "days": days, "aqi": "no", "alerts": "no"})
         try:
-            daily = response.json()["daily"]
-            days_seen = [date.fromisoformat(d) for d in daily["time"]]
-            columns = {f: daily[f] for f in fields}
-            readings = [DailyReading(day=d, values={f: _number(columns[f][i]) for f in fields})
-                        for i, d in enumerate(days_seen)]
+            forecast_days = response.json()["forecast"]["forecastday"]
+            readings = [DailyReading(day=date.fromisoformat(d["date"]),
+                                     values={f: _number(READINGS[f](d)) for f in fields})
+                        for d in forecast_days]
         except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise AppError(ErrorCode.WEATHER_PROVIDER_ERROR, "open-meteo: unexpected response shape") from exc
+            raise AppError(ErrorCode.WEATHER_PROVIDER_ERROR, f"{PROVIDER}: unexpected response shape") from exc
         if not readings:
-            raise AppError(ErrorCode.WEATHER_PROVIDER_ERROR, "open-meteo: no days returned")
+            raise AppError(ErrorCode.WEATHER_PROVIDER_ERROR, f"{PROVIDER}: no days returned")
         return readings
 
 

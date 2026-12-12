@@ -5,6 +5,7 @@ import sys
 import structlog
 
 _SECRET_MARKERS = ("key", "secret", "token", "password", "pin", "authorization")
+QUIET_LOGGERS = ("httpx", "httpcore")
 
 
 def _redact(_logger: object, _method: str, event: dict) -> dict:
@@ -16,6 +17,10 @@ def _redact(_logger: object, _method: str, event: dict) -> dict:
 
 def configure_logging(level: str) -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level)
+    # httpx logs every request URL at INFO, and some providers take their API key in the query string; the provider
+    # call log (app/clients/http_call.py) already records each call without the URL.
+    for noisy in QUIET_LOGGERS:
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,

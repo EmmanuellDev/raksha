@@ -45,7 +45,7 @@ export function DemoPanel({ district, onPaid }: { district: string; onPaid: () =
         <h2 className="font-semibold text-text-100">Weather lab</h2>
         <span className="dash-chip">Demo</span>
       </header>
-      <p className={mutedClass}>Pretend the trigger reading is hit in {district} today. Real cover uses Open-Meteo.</p>
+      <p className={mutedClass}>Pretend the trigger reading is hit in {district} today. Real cover uses WeatherAPI.com forecasts.</p>
       <div role="radiogroup" aria-label="Event" className="grid grid-cols-3 gap-2">
         {PERILS.map((p) => (
           <button key={p} type="button" role="radio" aria-checked={peril === p} onClick={() => setPeril(p)}

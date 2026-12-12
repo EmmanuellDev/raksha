@@ -107,8 +107,10 @@ services:
         value: "100"
       - key: AUDIO_STORAGE_DIR
         value: "/app/audio_storage"
-      - key: OPEN_METEO_BASE_URL
-        value: "https://api.open-meteo.com"
+      - key: WEATHERAPI_BASE_URL
+        value: "https://api.weatherapi.com"
+      - key: WEATHERAPI_KEY
+        sync: false
       - key: PRICING_CONFIG_PATH
         value: "config/pricing.json"
       - key: SAFETY_DISCOUNT_MAX_PCT

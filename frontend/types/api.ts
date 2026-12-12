@@ -181,7 +181,7 @@ export interface Balance {
 export interface TriggerResult {
   district: string;
   peril: string;
-  source: "open_meteo" | "simulated";
+  source: "weatherapi" | "open_meteo" | "simulated";
   value: number | null;
   threshold: number;
   unit: string;

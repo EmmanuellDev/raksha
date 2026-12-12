@@ -86,7 +86,7 @@ def test_evaluate_with_real_style_readings(auth_client, shield, insured):
     assert [(r["district"], r["peril"], r["met"]) for r in calm] == [("Puri", "cyclone", False)]
     shield.weather.values = {"wind_gusts_10m_max": 95}
     stormy = auth_client.post(f"{API}/triggers/evaluate", headers=f["headers"]).json()["results"][0]
-    assert stormy["source"] == "open_meteo" and stormy["met"] and len(stormy["payouts"]) == 1
+    assert stormy["source"] == "weatherapi" and stormy["met"] and len(stormy["payouts"]) == 1
     repeat = auth_client.post(f"{API}/triggers/evaluate", headers=f["headers"]).json()
     assert repeat["results"] == []  # the only policy is paid, so no area left to check
 
