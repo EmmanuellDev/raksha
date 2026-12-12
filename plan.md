@@ -178,6 +178,11 @@ Response shape: `{ "error": { "code", "message", "request_id" } }`.
 | `AUDIO_TOO_LARGE` | 413 | Audio exceeds the allowed size |
 | `AUDIO_TOO_LONG` | 413 | Audio is longer than the allowed duration |
 | `AUDIO_NO_SPEECH` | 422 | No speech was found in the recording |
+| `QUOTE_INPUT_MISSING` | 400 | Send either a voice recording or text, not both |
+| `QUOTE_DETAILS_MISSING` | 422 | Please say what to insure against, the cover amount and your weekly income |
+| `WALLET_TOPUP_TOO_LARGE` | 422 | This top-up is larger than allowed |
+| `TRIGGER_SIMULATION_DISABLED` | 403 | Weather simulation is turned off |
+| `TRIGGER_UNKNOWN_AREA` | 422 | This district or peril is not covered |
 | `FAMILY_NOT_FOUND` / `MEMBER_NOT_FOUND` / `CALL_NOT_FOUND` / `POLICY_NOT_FOUND` / `AUDIO_NOT_FOUND` | 404 | The requested resource was not found |
 | `AUTH_PHONE_NOT_VERIFIED` | 401 | Phone verification failed or expired |
 | `AUTH_INVALID_CREDENTIALS` | 401 | Incorrect phone number or PIN |
@@ -274,6 +279,7 @@ The frontend maps each `code` to a toast message, and unknown codes show the gen
 - Adaption (ml scripts only, `ml/.env`): `ADAPTION_API_KEY`, `ADAPTION_BASE_URL`, `ADAPTION_TIMEOUT_SECONDS`, `RISK_BASE_MODEL`, `RISK_ADAPTER_DIR`, `RISK_MODEL_PORT`
 - Risk model (backend): `RISK_MODEL_BASE_URL`, `PROVIDER_TIMEOUT_SECONDS`
 - Weather: `OPEN_METEO_BASE_URL`
+- Weather Cover: `PRICING_CONFIG_PATH` (rule table, `backend/config/pricing.json`), `SAFETY_DISCOUNT_PCT_PER_POINT`, `MAX_COVER_WEEKS_OF_INCOME`, `MAX_PREMIUM_PCT_OF_INCOME`, `IMMINENT_FORECAST_DAYS`, `POLICY_TERM_DAYS`, `WALLET_TOPUP_MAX`, `TRIGGER_SIMULATION_ENABLED` (false in production)
 - Pagination: `PAGE_SIZE_DEFAULT`, `PAGE_SIZE_MAX`
 - Audio: `AUDIO_MAX_BYTES`, `AUDIO_ALLOWED_TYPES`, `AUDIO_STORAGE_DIR`, `AUDIO_RETENTION_DAYS`, `AUDIO_MAX_SECONDS`, `STT_CHUNK_SECONDS` (≤ 30, Gnani's per-request limit), `FFMPEG_PATH`
 - Scam Shield: `SCAM_THRESHOLD`, `SUSPICIOUS_THRESHOLD` (verdict from total scam probability), `SAFETY_SCORE_PER_SCAM`, `SAFETY_SCORE_MAX`
@@ -283,7 +289,7 @@ The frontend maps each `code` to a toast message, and unknown codes show the gen
 - Auth: `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `PIN_MIN_LENGTH`, `PIN_MAX_LENGTH`, `PIN_MAX_ATTEMPTS`, `PIN_LOCK_MINUTES`, `BCRYPT_ROUNDS`
 - Refresh cookie: `REFRESH_COOKIE_NAME`, `REFRESH_COOKIE_SECURE`, `REFRESH_COOKIE_SAMESITE` (local: false + lax; cross-site deploy: true + none)
 - Firebase: `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_PATH`
-- Seed script only: `SEED_DEMO_PHONE`, `SEED_DEMO_PIN`
+- Seed script only: `SEED_DEMO_PHONE`, `SEED_DEMO_PIN`, `SEED_DEMO_WALLET_BALANCE`
 - Frontend Firebase: `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
 - Frontend: `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_PHONE_COUNTRY_CODE`, `NEXT_PUBLIC_PIN_MIN_LENGTH`, `NEXT_PUBLIC_PIN_MAX_LENGTH`
 
@@ -596,6 +602,17 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
   - `GET /payouts` (paginated)
   - `GET /wallet/{family_id}/transactions` (paginated)
 - Tests: quote and refusal, the discount applied and capped, activation with too low a balance, invalid status changes, a trigger firing exactly once for each policy and event, `WEATHER_PROVIDER_ERROR`, and pagination.
+
+**Phase 6 result (backend done; branch `phase-6-weather-cover`):**
+- **Pricing by rules** in `backend/config/pricing.json`, validated at startup: 10 districts with coordinates, a band 1–5 per district and peril, weekly rates 0.2–1.5% of cover, an exposed-occupation band bump (fisherman, farm, construction, vendor, labour, driver), and IMD-based triggers (cyclone: wind ≥ 62 km/h; heavy rain: ≥ 115.6 mm a day; heatwave: ≥ 45 °C). Scam-Loss Cover: 0.5% a week, at most ₹25,000. Safety discount: 0.2% per point, capped at 20%.
+- **Refusals** are saved as `refused` policies with fixed wording: region not served, peril not covered, duplicate active cover, over-insured (> 4 weeks of income), unaffordable (> 5% of weekly income), event imminent (Open-Meteo forecast meets the trigger within 3 days).
+- **Quotes** (`POST /policies/quote`, 201): voice or text → Prune extracts type, peril, cover and weekly income (daily and monthly incomes converted) → price → fixed Odia, Hindi or English sentences with the exact numbers → Gnani voice (Hindi for Odia families).
+- **Wallet** is a ledger (top-up, premium, payout), locked per family. Activation debits the premium and starts a 7-day term.
+- **Triggers:** `POST /triggers/simulate` (behind `TRIGGER_SIMULATION_ENABLED`) and `POST /triggers/evaluate` (today's Open-Meteo reading per district and peril with active cover; one event per district, peril and day). A met trigger pays the full cover once per policy, with a spoken notice; expired policies and policies bought after the event are not paid.
+- **Migration `0003`**: policy quote details, term dates and audio; a partial unique index on Open-Meteo events.
+- **Tests:** 333 backend tests pass (68 new).
+- **Live check** (Odia family in Puri, safety score 30): a synthesised Hindi voice request ("दस हज़ार रुपये का तूफ़ान वाला कवर… कमाई हफ़्ते में चार हज़ार") → cyclone cover, ₹141 a week after a 6% discount, Odia text with Hindi audio. A Hinglish scam-loss request with a monthly income of ₹12,000 → ₹3,000 a week, ₹24 premium. A flood request → refused, peril not covered. Activation took ₹141; a simulated Puri cyclone paid ₹10,000 with a spoken notice; a second simulate paid nothing. Real Open-Meteo for Puri today: wind 13 km/h, no payout. Prune 1.3–1.5 s (6 s on the first call), Open-Meteo 0.2–0.9 s, Gnani TTS about 1 s.
+- **Pricing note for review:** in band-5 districts (most of the coast), the 5% affordability rule caps cover at about 3.3 weeks of income, below the 4-week rule; e.g. Puri with ₹4,000 a week allows up to about ₹13,300.
 
 ### Phase 7: Frontend UI and the "Dusk Dune" media kit (about 3 hours)
 - Design system:
