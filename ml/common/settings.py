@@ -1,4 +1,6 @@
 """Settings for ml scripts and the serving app. Read from ml/.env; no defaults."""
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,4 +19,5 @@ class ServeSettings(BaseSettings):
 
     RISK_BASE_MODEL: str = Field(min_length=3)
     RISK_ADAPTER_DIR: str = Field(min_length=1)
+    RISK_MODEL_DEVICE: Literal["cpu", "mps", "cuda"]
     RISK_MODEL_PORT: int = Field(gt=0, lt=65536)
