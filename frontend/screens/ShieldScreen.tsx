@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { CallResult } from "@/components/CallResult";
+import { heardIn } from "@/components/info/rules";
+import { useRules } from "@/components/info/useRules";
 import { order } from "@/components/dash/parts";
 import { PagedList } from "@/components/PagedList";
 import { initials } from "@/components/shell/FamilyRail";
@@ -21,6 +23,7 @@ const RISK_TEXT = { scam: "text-danger-500", suspicious: "text-warn-500", safe: 
 /** Scam Shield: the call studio (who, record or upload, check), the verdict, and past checks. */
 export function ShieldScreen() {
   const { api, useFamily } = useServices();
+  const { rules } = useRules();
   const members = useFamily((s) => s.members);
   const refresh = useFamily((s) => s.refresh);
   const notifyError = useUiStore((s) => s.notifyError);
@@ -56,7 +59,7 @@ export function ShieldScreen() {
           <section className="dash-card dash-in shield-studio flex flex-col gap-5 p-6" style={order(5)}>
             <header>
               <h2 className="text-xl font-semibold text-text-100">Check a call</h2>
-              <p className={`${mutedClass} mt-1`}>Put the caller on speaker and record, or upload a recording. Raksha listens for scam signs in Odia, Hindi or English.</p>
+              <p className={`${mutedClass} mt-1`}>Put the caller on speaker and record, or upload a recording. Raksha listens for scam signs{rules ? ` in ${heardIn(rules)}` : ""}.</p>
             </header>
             <Step n={1} title="Who was called?">
               <MemberPicker members={members} value={memberId} onChange={setMemberId} />

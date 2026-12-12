@@ -34,7 +34,10 @@ export function MoneySections({ rules }: InfoProps) {
         <Terms title="Policy status" items={(Object.keys(STATUS_MEANING) as PolicyStatus[]).map((s) => ({
           term: <StatusBadge tone={POLICY_TONE[s]} label={s} />, meaning: STATUS_MEANING[s],
         }))} />
-        <Terms title="Why a quote can be refused" items={refusals.map(([code, text]) => ({ term: code.replaceAll("_", " ").toLowerCase(), meaning: text }))} />
+        <Terms title="Why a quote can be refused" items={refusals.map(([code, text]) => ({
+          term: code.replaceAll("_", " ").toLowerCase(),
+          meaning: code === "OVER_INSURED" ? `${text} (At most ${num(rules.max_cover_weeks_of_income)} weeks of income.)` : text,
+        }))} />
         <Terms title="Payouts" items={[
           { term: "Real weather", meaning: "Raksha compares the Open-Meteo reading for each district that has active cover with the Pays when level whenever a weather check is run. If it is reached, every active policy for that risk pays at once." },
           { term: "Weather lab (demo)", meaning: "Pretends the reading was hit in your district today, so a payout can be shown live. It is only there for demos." },
