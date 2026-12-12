@@ -26,3 +26,26 @@ describe("liquid welcome panel", () => {
     expect(getByRole("heading", { name: "Raksha" })).toBeInTheDocument();
   });
 });
+
+describe("moving dusk sky", () => {
+  it("spreads embers deterministically, already mid-flight", async () => {
+    const { EMBER_COUNT, emberLayout } = await import("@/components/auth/AuthBackdrop");
+    const embers = emberLayout();
+    expect(embers).toHaveLength(EMBER_COUNT);
+    expect(emberLayout()).toEqual(embers);
+    for (const [left, size, duration, delay] of embers) {
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left).toBeLessThan(100);
+      expect(size).toBeGreaterThanOrEqual(2);
+      expect(delay).toBeLessThanOrEqual(0);
+      expect(-delay).toBeLessThan(duration);
+    }
+  });
+
+  it("renders behind the card and stays hidden from screen readers", () => {
+    const { container } = render(<AuthLayout><form data-auth="login" /></AuthLayout>);
+    const sky = container.querySelector(".auth-sky");
+    expect(sky?.getAttribute("aria-hidden")).not.toBeNull();
+    expect(sky?.querySelectorAll("[data-ember]").length).toBeGreaterThan(0);
+  });
+});

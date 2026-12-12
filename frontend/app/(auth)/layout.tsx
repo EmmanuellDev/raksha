@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import { LiquidPanel } from "@/components/auth/LiquidPanel";
 
 /**
@@ -9,7 +10,7 @@ import { LiquidPanel } from "@/components/auth/LiquidPanel";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-950 p-6 md:p-10">
-      <div aria-hidden className="auth-backdrop pointer-events-none absolute inset-0" />
+      <AuthBackdrop />
       <h1 className="sr-only">Raksha</h1>
       <div className="group/auth relative w-full max-w-sm overflow-hidden rounded-xs border border-line-700 bg-ink-900 shadow-2xl shadow-ink-950 md:grid md:min-h-[600px] md:max-w-4xl md:grid-cols-2">
         <div aria-hidden className="bg-dusk flex h-24 items-end px-6 pb-3 md:hidden">
