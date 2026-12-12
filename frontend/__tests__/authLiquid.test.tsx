@@ -49,3 +49,22 @@ describe("moving dusk sky", () => {
     expect(sky?.querySelectorAll("[data-ember]").length).toBeGreaterThan(0);
   });
 });
+
+describe("waves", () => {
+  it("builds seamless tiles: every wave starts and ends on its baseline", async () => {
+    const { RIBBONS, SEA, WAVE_WIDTH, wavePath } = await import("@/components/auth/waves");
+    const line = wavePath(3, 10, 60, false);
+    expect(line.startsWith("M0 60 ")).toBe(true);
+    expect(line.endsWith(`T${WAVE_WIDTH} 60`)).toBe(true);
+    expect(wavePath(2, 10, 50, true)).toMatch(/Z$/);
+    expect(SEA).toHaveLength(3);
+    expect(RIBBONS.every((r) => !r.path.endsWith("Z"))).toBe(true);
+  });
+
+  it("renders each sea layer and ribbon as two side-by-side tiles", () => {
+    const { container } = render(<AuthLayout><form data-auth="login" /></AuthLayout>);
+    const layers = container.querySelectorAll("[data-wave]");
+    expect(layers).toHaveLength(6);
+    layers.forEach((layer) => expect(layer.querySelectorAll("svg")).toHaveLength(2));
+  });
+});

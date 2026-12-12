@@ -134,7 +134,53 @@
   100% { transform: translate3d(-12px, -105vh, 0); opacity: 0; }
 }
 
-/* Two dune layers sliding sideways at different speeds. Each holds two copies of the same seamless dune. */
+/* Waves: each layer holds two copies of a seamless tile (components/auth/waves.ts). The inner .auth-flow slides
+   sideways by one tile forever; the outer layer rises and falls, so the layers roll past each other. */
+.auth-sea,
+.auth-ribbon {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  animation: auth-bob ease-in-out infinite alternate;
+}
+.auth-flow {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  animation: auth-slide linear infinite;
+}
+.auth-flow svg { width: 50%; height: 100%; }
+@keyframes auth-bob {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -2.2vh, 0); }
+}
+
+/* The sea, back to front: deeper colours behind, lighter and faster in front. Each layer reaches below the screen
+   so its bottom edge never shows while it rises and falls. */
+.auth-sea { mix-blend-mode: screen; }
+.auth-sea-back { bottom: -6vh; height: 46vh; animation-duration: 9s; }
+.auth-sea-back path { fill: color-mix(in oklab, var(--color-dusk-teal-500) 40%, transparent); }
+.auth-sea-back .auth-flow { animation-duration: 46s; }
+.auth-sea-mid { bottom: -8vh; height: 37vh; animation-duration: 7s; animation-delay: -3s; }
+.auth-sea-mid path { fill: color-mix(in oklab, var(--color-ember-600) 26%, transparent); }
+.auth-sea-mid .auth-flow { animation-duration: 31s; animation-direction: reverse; }
+.auth-sea-front { bottom: -10vh; height: 29vh; animation-duration: 6s; animation-delay: -1.5s; }
+.auth-sea-front path { fill: color-mix(in oklab, var(--color-haze-400) 14%, transparent); }
+.auth-sea-front .auth-flow { animation-duration: 21s; }
+
+/* Thin glowing wind ribbons across the upper sky. */
+.auth-ribbon path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.auth-ribbon-a { top: 14vh; height: 16vh; animation-duration: 11s; }
+.auth-ribbon-a path { stroke: color-mix(in oklab, var(--color-ember-300) 45%, transparent); }
+.auth-ribbon-a .auth-flow { animation-duration: 34s; }
+.auth-ribbon-b { top: 24vh; height: 12vh; animation-duration: 8s; animation-delay: -4s; }
+.auth-ribbon-b path { stroke: color-mix(in oklab, var(--color-haze-400) 40%, transparent); }
+.auth-ribbon-b .auth-flow { animation-duration: 26s; animation-direction: reverse; }
+.auth-ribbon-c { top: 34vh; height: 10vh; animation-duration: 13s; animation-delay: -6s; }
+.auth-ribbon-c path { stroke: color-mix(in oklab, var(--color-text-300) 22%, transparent); }
+.auth-ribbon-c .auth-flow { animation-duration: 40s; }
+
+/* The dark shore in front of the sea, sliding slowly. Two copies of the same seamless dune. */
 .auth-dunes {
   position: absolute;
   bottom: 0;
@@ -144,9 +190,7 @@
   animation: auth-slide linear infinite;
 }
 .auth-dunes svg { width: 50%; height: 100%; }
-.auth-dunes-back { height: 22vh; animation-duration: 90s; }
-.auth-dunes-back path { fill: color-mix(in oklab, var(--color-dusk-teal-700) 70%, var(--color-ink-950)); }
-.auth-dunes-front { height: 13vh; animation-duration: 55s; animation-direction: reverse; }
+.auth-dunes-front { height: 9vh; animation-duration: 55s; animation-direction: reverse; }
 .auth-dunes-front path { fill: var(--color-ink-950); }
 @keyframes auth-slide {
   from { transform: translate3d(0, 0, 0); }
@@ -181,6 +225,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .auth-strip, .auth-brand { transition-duration: 1ms !important; transition-delay: 0ms !important; }
-  .auth-orb, .auth-enter, .auth-shake, .auth-cloud, .auth-dunes { animation: none; }
+  .auth-orb, .auth-enter, .auth-shake, .auth-cloud, .auth-dunes, .auth-sea, .auth-ribbon, .auth-flow { animation: none; }
   .auth-ember { display: none; }
 }
