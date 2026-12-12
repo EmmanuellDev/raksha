@@ -573,7 +573,8 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
 - **Tests:** 240 backend tests pass (65 new).
 - **Live check** (synthesised Hindi calls, Odia family): digital-arrest scam → SCAM, `digital_arrest`, p 0.9999, 4 quoted red flags with Odia reasons; genuine SBI branch call → SAFE, p 0.008. About 4–6 s per call once warm (the first call after start took 13 s). Gnani returns mixed Devanagari and Latin script (e.g. "CBI मुंबई से inspector शर्मा"), which the model scored correctly. Complaint draft is reused on repeat. Logs carry provider latency and outcome, never keys, audio or transcript text.
 - **Fixed after the live check:** the first complaint draft invented a request for bank and Aadhaar details; the prompt now allows only demands found in the transcript.
-- **Still open:** the real-world transcript set (`ml/eval/realworld.jsonl`) and threshold tuning; the 3 human role-play recordings.
+- **Real-world check** (`ml/eval_realworld.py`, 40 hand-written transcripts in Gnani's style, labels pending your review): every scam alerts at any setting (lowest scam score 0.685), but genuine calls score high too, up to 0.958 (a Swiggy rider at the gate). At 0.6 / 0.3, 71% of genuine calls were flagged. Thresholds moved to **0.85 / 0.6**: all scams still alert, 90% are called SCAM, 83% of suspicious calls alert, and 29% of genuine calls are still flagged. Adding a `Caller:` prefix made no difference, so the cause is the narrow synthetic training data (Adaption diversity 0.09), not the missing speaker labels.
+- **Still open:** a decision on the remaining false alarms (see the ml README real-world section); the 3 human role-play recordings.
 
 ### Phase 6: Weather Cover, Scam-Loss Cover and wallet (about 3 hours)
 - Services:

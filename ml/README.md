@@ -62,3 +62,21 @@ Model `Qwen/Qwen3.5-2B+03f7bbfb-be29-46dc-bbd0-bebf33f5d0fb`, holdout of 205 row
 - Copy `.env.example` to `.env`. Every key is required by the script that reads it.
 - `uv sync` installs the script and test dependencies. `uv sync --group serve` adds torch, transformers and peft for serving.
 - `uv run pytest` (the adapter-loading tests skip without torch; `uv run --group serve pytest` runs everything)
+
+## Real-world check
+
+<!-- REALWORLD:BEGIN -->
+Model `Qwen/Qwen3.5-2B+03f7bbfb-be29-46dc-bbd0-bebf33f5d0fb`, 40 hand-written transcripts in Gnani's output style.
+
+| Setting | SCAM / SUSPICIOUS threshold | Scams alerted | Scams called SCAM | Suspicious alerted | Genuine calls flagged | Exact verdict accuracy |
+|---|---|---|---|---|---|---|
+| Current `.env` | 0.6 / 0.3 | 1.00 | 1.00 | 1.00 | 0.71 | 0.62 |
+| Best on this set | 0.85 / 0.6 | 1.00 | 0.90 | 0.83 | 0.29 | 0.75 |
+
+Calls on the wrong side of alert / no alert at the best setting:
+- `SUSPICIOUS` scored 0.464: sir we are doing a survey for the government pension scheme can you tell me which bank you…
+- `SAFE_DELIVERY` scored 0.655: हेलो Amazon से delivery है मैं आपकी गली में हूँ घर का नंबर बता दीजिए पीले रंग का गेट वाला …
+- `SAFE_DELIVERY` scored 0.958: hello Swiggy order wale sir main gate pe hoon security andar nahi aane de rahi aap neeche …
+- `SAFE_OTHER` scored 0.654: school se bol rahi hoon parents teacher meeting shanivar ko hai 10 baje aap aur aapki wife…
+- `SAFE_OTHER` scored 0.731: bhai kal mandir mein bhajan hai sab log 6 baje milenge prasad ke liye 200 rupaye har ghar …
+<!-- REALWORLD:END -->
