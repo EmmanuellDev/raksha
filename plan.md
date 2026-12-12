@@ -404,7 +404,7 @@ Work:
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
 
-**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
+**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash` then; now `gemini-3.5-flash-lite`, see Phase 8), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
 
 **Phase 1 execution plan**
 
@@ -674,7 +674,7 @@ Open decisions:
 
 Carried over:
 - [x] Live microphone test on Scam Shield (Record → allow mic → Check this call). Done 12 Dec: the fake-KYC call played on speaker and recorded through the Mac mic in Chrome → SCAM 99% (fake KYC), red flags and explanation in Odia.
-- [ ] Prune answers with `gemini-3.5-flash-lite` (its "Recommended" mode) while `.env` asks for `gemini-2.5-flash`: pin the model in Prune, or say in the docs that Prune picks it.
+- [x] Prune model mismatch, fixed 12 Dec. Prune no longer serves `gemini-2.5-flash`: it silently answered with `gemini-3.5-flash-lite` (header `x-prune-original-model`, routing off, so not the "Recommended" mode). Every live test so far (demo calls, Odia fixes, mic test) ran on 3.5 Flash-Lite, so `PRUNE_MODEL=gemini-3.5-flash-lite` now, and `prune_client` refuses any reply whose `x-prune-served-model` differs from `PRUNE_MODEL` (no hidden fallback).
 - [ ] Crop the Gmail address out of the Prune screenshots (`~/Downloads/raksha_prune/`) before using them.
 - [ ] 29% of genuine calls are still flagged by the risk model (see the Phase 4 real-world check).
 
