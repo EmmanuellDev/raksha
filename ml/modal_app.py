@@ -1,4 +1,4 @@
-"""Raksha risk model on Modal: the same FastAPI app as `python -m serve`, on one GPU, behind a fixed HTTPS URL.
+"""Raksha risk model on Modal: the same FastAPI app as `python -m serve`, on a GPU or on CPU, at a fixed HTTPS URL.
 
 Deploy (from ml/):  uv run --group deploy modal deploy modal_app.py
 The base model is downloaded into the image at build time and the LoRA adapter is copied in, so a cold start only
@@ -14,8 +14,9 @@ import modal
 
 ML = Path(__file__).parent
 ADAPTER_IN_IMAGE = "/root/adapter"
-KEYS = ("RISK_BASE_MODEL", "RISK_ADAPTER_DIR", "MODAL_APP_NAME", "MODAL_SECRET_NAME", "MODAL_GPU", "MODAL_DEVICE",
-        "MODAL_DTYPE", "MODAL_SCALEDOWN_SECONDS")
+KEYS = ("RISK_BASE_MODEL", "RISK_ADAPTER_DIR", "MODAL_APP_NAME", "MODAL_SECRET_NAME", "MODAL_GPU", "MODAL_CPU",
+        "MODAL_MEMORY_MB", "MODAL_DEVICE", "MODAL_DTYPE", "MODAL_SCALEDOWN_SECONDS")
+NO_GPU = "none"  # MODAL_GPU value for a CPU-only container (Modal asks for a payment method before running GPUs)
 
 
 def _config() -> dict[str, str]:
@@ -32,6 +33,7 @@ def _config() -> dict[str, str]:
 
 
 CFG = _config()
+GPU = None if CFG["MODAL_GPU"] == NO_GPU else CFG["MODAL_GPU"]
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -50,11 +52,13 @@ app = modal.App(CFG["MODAL_APP_NAME"], image=image)
 
 
 @app.function(
-    gpu=CFG["MODAL_GPU"],
+    gpu=GPU,
+    cpu=float(CFG["MODAL_CPU"]),
+    memory=int(CFG["MODAL_MEMORY_MB"]),
     secrets=[modal.Secret.from_name(CFG["MODAL_SECRET_NAME"], required_keys=["RISK_MODEL_TOKEN"])],
     scaledown_window=int(CFG["MODAL_SCALEDOWN_SECONDS"]),
     max_containers=1,  # one warm container is plenty for a demo and caps credit use; extra requests queue
-    timeout=120,
+    timeout=300,  # a CPU cold start loads ~9 GB of float32 weights before the first answer
 )
 @modal.asgi_app(label=CFG["MODAL_APP_NAME"])
 def web():
