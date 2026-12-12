@@ -80,3 +80,24 @@ def test_thin_classes_lists_missing_and_small():
     thin = thin_classes(_examples(50))
     assert "SCAM_CALL:SCAM_LOTTERY" not in thin and thin["SCAM_CALL:SCAM_FAKE_KYC"] == 0
     assert "PRICE_RISK:BAND_1" in thin
+
+
+def _write(path, rows):
+    import json
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_top_up_never_moves_original_rows(tmp_path):
+    from prepare_dataset import split_all
+    original = [scam_row(label, f"Caller: call number {i} for label {label} with enough words here.")
+                for label in ("SCAM_LOTTERY", "SAFE_BANK") for i in range(20)]
+    _write(tmp_path / "raksha-scam-calls.jsonl", original)
+    _, train_before, holdout_before = split_all(tmp_path, Report())
+    top_up = [scam_row("SAFE_DELIVERY", f"rider number {i} at the yellow gate please tell the house number")
+              for i in range(20)]
+    _write(tmp_path / "raksha-scam-calls-asr.jsonl", top_up)
+    _, train_after, holdout_after = split_all(tmp_path, Report())
+    prompts = lambda rows: {e.prompt for e in rows}  # noqa: E731
+    assert prompts(holdout_before) <= prompts(holdout_after)
+    assert prompts(train_before) <= prompts(train_after)
+    assert len(holdout_after) - len(holdout_before) == 3  # 15% of the 20 top-up rows

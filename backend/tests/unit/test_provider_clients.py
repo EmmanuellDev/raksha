@@ -93,5 +93,18 @@ def test_prune_errors(settings, handler, code):
     assert err.value.code == code
 
 
+def test_prune_accepts_the_configured_model(settings):
+    headers = {"x-prune-served-model": settings.PRUNE_MODEL}
+    client = prune(settings, lambda r: httpx.Response(200, json=OPENAI, headers=headers))
+    assert client.complete_json("s", "u", "explain") == {"a": 1}
+
+
+def test_prune_refuses_a_substituted_model(settings):
+    headers = {"x-prune-served-model": "some-other-model"}
+    with pytest.raises(AppError) as err:
+        prune(settings, lambda r: httpx.Response(200, json=OPENAI, headers=headers)).complete_json("s", "u", "explain")
+    assert err.value.code == ErrorCode.LLM_PROVIDER_ERROR and "served some-other-model" in err.value.detail
+
+
 def test_parse_json_reply_fence_without_language():
     assert parse_json_reply('```\n{"k": "v"}\n```') == {"k": "v"}

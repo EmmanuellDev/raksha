@@ -3,6 +3,8 @@
   uv run python prepare_dataset.py [--accept-thin]
 
 Rows are re-rendered with the canonical templates in common/labels.py, so training prompts match serving prompts.
+The original two datasets are split together exactly as on 12 Dec; any later top-up file (e.g. the speech-to-text-style
+calls) is split on its own and appended, so rows the first model trained on never move into the holdout.
 """
 import argparse
 import json
@@ -35,6 +37,7 @@ MIN_TRANSCRIPT_CHARS = 40
 # Pricing refusals were dropped from the model (12 Dec): the generated labels did not follow the arithmetic, so
 # over-insured / unaffordable / certain-loss are exact rules in Phase 6's policy_service. Rows with them are set aside.
 RULE_REFUSAL_LABELS = ("REFUSE_OVER_INSURED", "REFUSE_UNAFFORDABLE", "REFUSE_CERTAIN_LOSS")
+ORIGINAL_SOURCES = ("raksha-loss-scenarios.jsonl", "raksha-scam-calls.jsonl")
 
 _TASK_RE = re.compile(r"TASK:\s*([A-Z_]+)")
 _ODIA_SCRIPT_RE = re.compile("[\u0B00-\u0B7F]")  # Gnani STT can't transcribe Odia, so live transcripts never contain it
@@ -126,8 +129,8 @@ def to_example(row: dict, report: Report) -> Example | None:
     return Example(task, label, render_price_prompt(profile), profile.__dict__)
 
 
-def clean(rows: list[dict], report: Report) -> list[Example]:
-    seen: set[str] = set()
+def clean(rows: list[dict], report: Report, seen: set[str] | None = None) -> list[Example]:
+    seen = set() if seen is None else seen
     examples: list[Example] = []
     for row in rows:
         report.rows_read += 1
@@ -140,7 +143,7 @@ def clean(rows: list[dict], report: Report) -> list[Example]:
             continue
         seen.add(key)
         examples.append(example)
-    report.kept = len(examples)
+    report.kept += len(examples)
     return examples
 
 
@@ -167,11 +170,32 @@ def thin_classes(examples: list[Example]) -> dict[str, int]:
     return {key: counts.get(key, 0) for key in expected if counts.get(key, 0) < MIN_ROWS_PER_CLASS}
 
 
-def read_raw(raw_dir: Path) -> list[dict]:
+def read_raw(raw_dir: Path, names: list[str] | None = None) -> list[dict]:
     rows: list[dict] = []
     for path in sorted(raw_dir.glob("*.jsonl")):
-        rows.extend(json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+        if names is None or path.name in names:
+            rows.extend(json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
     return rows
+
+
+def top_up_sources(raw_dir: Path) -> list[str]:
+    return sorted(p.name for p in raw_dir.glob("*.jsonl") if p.name not in ORIGINAL_SOURCES)
+
+
+def split_all(raw_dir: Path, report: Report) -> tuple[list[Example], list[Example], list[Example]]:
+    """Original sources split together (unchanged since the first run), then each top-up split on its own."""
+    seen: set[str] = set()
+    examples = clean(read_raw(raw_dir, list(ORIGINAL_SOURCES)), report, seen)
+    train, holdout = stratified_split(examples, HOLDOUT_FRACTION, SEED)
+    for name in top_up_sources(raw_dir):
+        extra = clean(read_raw(raw_dir, [name]), report, seen)
+        extra_train, extra_holdout = stratified_split(extra, HOLDOUT_FRACTION, SEED)
+        examples, train, holdout = examples + extra, train + extra_train, holdout + extra_holdout
+    if len(train) != len(examples) - len(holdout):
+        raise AssertionError("split lost rows")
+    if top_up_sources(raw_dir):
+        random.Random(SEED).shuffle(train)
+    return examples, train, holdout
 
 
 def write_jsonl(path: Path, records: list[dict]) -> None:
@@ -185,8 +209,7 @@ def main() -> int:
                         help="report classes under the per-class minimum as a warning instead of failing")
     args = parser.parse_args()
     report = Report()
-    examples = clean(read_raw(RAW_DIR), report)
-    train, holdout = stratified_split(examples, HOLDOUT_FRACTION, SEED)
+    examples, train, holdout = split_all(RAW_DIR, report)
     write_jsonl(TRAIN_PATH, [{"prompt": e.prompt, "completion": e.label} for e in train])
     write_jsonl(HOLDOUT_PATH, [{"task": e.task, "label": e.label, "input": e.input} for e in holdout])
     counts = Counter(f"{e.task}:{e.label}" for e in examples)

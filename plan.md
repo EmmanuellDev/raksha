@@ -404,7 +404,7 @@ Work:
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
 
-**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
+**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash` then; now `gemini-3.5-flash-lite`, see Phase 8), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
 
 **Phase 1 execution plan**
 
@@ -658,24 +658,28 @@ Revised 12 Dec: deployment is not part of this phase. It happens last, after the
   - **Tests:** backend 359, frontend 72. ruff, ESLint, `tsc`, `next build` and the file-length check pass.
   - **Still with the user:** a live microphone recording (Chrome's permission prompt), and the Prune usage-dashboard screenshot.
 
-### Phase 9: Polish, documentation and submission (Sun 6–11 AM)
-- Final pass:
-  - Backend and frontend test suites green.
-  - `tsc` and `npm run build` clean.
-  - The file-length check passes.
-  - Final local commit. Push to GitHub only with the user's OK, because Devfolio needs a public repo link.
-- `README.md`:
-  - The problem, with sources.
-  - Architecture diagram.
-  - **How each track is used** (Gnani, Adaption, Prune, ArgosX, Graphify).
-  - Setup and env instructions.
-  - API list and error codes.
-  - Adaption eval metrics, ArgosX score and media-kit link.
-- 2–3 minute demo video:
-  1. The grandmother's scam call is caught and the warning is spoken in Odia.
-  2. The fisherman gets a discounted cyclone quote and activates it.
-  3. A simulated cyclone triggers the payout and the spoken notice.
-- Devfolio submission: description, tech stack, screenshots, video, repo link, live link. **Select every track** (Open, Gnani, Adaption, Prune, ArgosX, Graphify). **Submit by 11:00 AM**, an hour before the 12:00 PM deadline.
+### Phase 9: Polish, documentation and submission — MANUAL, later (user)
+**Status:** deferred on 12 Dec by the user; done by hand later. Claude helps only when asked.
+
+Checklist:
+- [ ] Final checks: backend and frontend tests, lint, `tsc`, build, the file-length check.
+- [ ] `README.md`: the problem with sources, architecture diagram, **how each track is used** (Gnani, Adaption, Prune, ArgosX, Graphify), setup and env, API list and error codes, Adaption eval metrics, ArgosX score, media-kit link.
+- [ ] Demo video, 2–3 minutes: (1) the grandmother's scam call is caught and the warning is spoken in Odia; (2) the fisherman gets a discounted cyclone quote and activates it; (3) a simulated cyclone triggers the payout and the spoken notice.
+- [ ] Repo made public (it is private now; env files are already git-ignored). Devfolio needs a public repo link.
+- [ ] Devfolio submission: description, tech stack, screenshots, video, repo link, live link. **Select every track** (Open, Gnani, Adaption, Prune, ArgosX, Graphify). **Submit by 11:00 AM**, an hour before the 12:00 PM deadline.
+
+Open decisions:
+- The live link needs the Deploy step below, which waits for the user's approval.
+- Who records the demo video (the user with voice-over, or a silent cut with captions).
+
+Carried over:
+- [x] Live microphone test on Scam Shield (Record → allow mic → Check this call). Done 12 Dec: the fake-KYC call played on speaker and recorded through the Mac mic in Chrome → SCAM 99% (fake KYC), red flags and explanation in Odia.
+- [x] Prune model mismatch, fixed 12 Dec. Prune no longer serves `gemini-2.5-flash`: it silently answered with `gemini-3.5-flash-lite` (header `x-prune-original-model`, routing off, so not the "Recommended" mode). Every live test so far (demo calls, Odia fixes, mic test) ran on 3.5 Flash-Lite, so `PRUNE_MODEL=gemini-3.5-flash-lite` now, and `prune_client` refuses any reply whose `x-prune-served-model` differs from `PRUNE_MODEL` (no hidden fallback).
+- [ ] Crop the Gmail address out of the Prune screenshots (`~/Downloads/raksha_prune/`) before using them.
+- [x] Genuine-call false alarms, done 12 Dec:
+  - **(A)** The README now has "Known limits (Scam Shield)". 29% was the model alone; with the Prune demand check the app flags 7% of genuine calls (1 of 14) and still alerts on every scam.
+  - **(B)** Already in place (the Phase 5 demand check).
+  - **(C)** Retrained on 600 speech-to-text-style calls (60 credits, run `6343b21d`), **not adopted**: 0% false alarms, but it missed a fake-KYC scam (100% → 95% of scams alerted). Details in `ml/README.md`. The app keeps model `03f7bbfb`.
 
 ### Deploy (after the user's approval; last)
 Only after the whole web app is complete and the user approves.

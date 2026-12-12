@@ -10,7 +10,7 @@
 | Firebase Admin | auth.list_users | PASS | ~830 ms |
 
 ## Settled decisions
-- **Prune:** `Authorization: Bearer` works. Provider is Gemini, `PRUNE_MODEL=gemini-2.5-flash`. For Gemini models Prune returns the **Gemini-native** body (`candidates[].content.parts[].text`, `usageMetadata`), not the OpenAI `choices` shape, and Prune's router served `gemini-3.5-flash-lite`. `prune_client` must parse the Gemini shape.
+- **Prune:** `Authorization: Bearer` works. Provider is Gemini, `PRUNE_MODEL=gemini-2.5-flash` at the time (changed on 12 Dec to `gemini-3.5-flash-lite`: Prune had been answering 2.5 Flash with 3.5 Flash-Lite, see plan.md Phase 8). For Gemini models Prune returns the **Gemini-native** body (`candidates[].content.parts[].text`, `usageMetadata`), not the OpenAI `choices` shape, and Prune's router served `gemini-3.5-flash-lite`. `prune_client` must parse the Gemini shape.
 - **Gnani STT:** Hindi clip transcribed with code-mixing kept ("SBI bank", "KYC") — ideal for scam keywords. English misheard "SBI" as "SBE"; the LLM step tolerates this.
 - **Gnani TTS voice:** Shivani — approved by the user on 12 Dec.
 - **Odia:** on-screen text only (see plan.md).
