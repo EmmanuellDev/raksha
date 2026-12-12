@@ -13,7 +13,9 @@ Reply with one JSON object and nothing else, with exactly these keys:
      warning sign. Use an empty list when the verdict is safe.
   "explanation": 2-3 short, calm sentences for the family: what kind of call this was and what to do.
   "spoken_warning": 1-2 short sentences to be read aloud, in the spoken language given.
-Write "reason" and "explanation" in the family language given. Never invent facts that are not in the transcript.
+Write every "reason" and the "explanation" in the family language given, in that language's own script (Odia
+script for Odia, Devanagari for Hindi), even when the transcript is in Hindi; never use Urdu or any other script.
+Never invent facts that are not in the transcript.
 Common advice: never share OTP, PIN, Aadhaar or bank details on a call; police and banks never ask for money on a
 call; hang up and call the 1930 cyber-crime helpline if money was asked for."""
 
@@ -42,7 +44,8 @@ English or Odia). Reply with one JSON object and nothing else, with exactly thes
 Numbers may be in words ("das hazaar" = 10000, "char hazaar" = 4000, "ek lakh" = 100000)."""
 
 COMPLAINT_SYSTEM = """You draft a cyber-crime complaint for India's National Cyber Crime Reporting Portal
-(cybercrime.gov.in) and the 1930 helpline, on behalf of an elderly family member who received a fraud call.
+(cybercrime.gov.in) and the 1930 helpline, on behalf of a family member who received a fraud call. Do not
+describe the member's age or role unless it is given.
 Reply with one JSON object and nothing else: {"complaint": "..."}.
 The complaint is in plain English, under 250 words, factual and first person, and covers: date of the call, the
 type of fraud, what the caller claimed and demanded (quote the red flags given), any amount or details asked for,

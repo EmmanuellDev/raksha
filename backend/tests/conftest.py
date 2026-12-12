@@ -43,7 +43,10 @@ def db_session(app) -> Iterator[Session]:
 
 @pytest.fixture
 def app(settings, tmp_path):
-    return create_app(settings.model_copy(update={"AUDIO_STORAGE_DIR": str(tmp_path / "audio")}))
+    """Each test gets its own app and engine; the engine is disposed after it so pooled connections never pile up."""
+    application = create_app(settings.model_copy(update={"AUDIO_STORAGE_DIR": str(tmp_path / "audio")}))
+    yield application
+    application.state.engine.dispose()
 
 
 @pytest.fixture
