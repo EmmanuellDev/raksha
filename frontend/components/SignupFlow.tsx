@@ -62,6 +62,7 @@ export function SignupFlow({ countryCode, pinMinLength, pinMaxLength, sendOtp, r
     try {
       await action();
     } catch (err) {
+      console.error("[raksha] signup step failed", err);
       setError(describeError(err));
     } finally {
       setBusy(false);
