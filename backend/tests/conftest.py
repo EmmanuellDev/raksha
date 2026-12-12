@@ -200,7 +200,7 @@ def shield(app, auth_client) -> ShieldFakes:
     return fakes
 
 
-PRICING_MONTH = 4  # April: Puri cyclone 0.45% x season 3.1 = 1.395% a week (x1.2 for a fisherman = 1.674%)
+PRICING_MONTH = 4  # April: Puri cyclone 0.45% x season 2.8 = 1.26% a week (x1.2 for a fisherman = 1.512%)
 
 
 @pytest.fixture(autouse=True)

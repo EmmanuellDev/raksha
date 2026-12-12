@@ -39,9 +39,9 @@ describe("CoverScreen", () => {
     expect(form.get("text")).toBe("10000 cyclone cover, 4000 a week");
     expect(form.get("audio")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /Pay ₹167/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Pay ₹151/ }));
     await waitFor(() => expect(useFamily.getState().refresh).toHaveBeenCalled());
-    expect(screen.queryByRole("button", { name: /Pay ₹167/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pay ₹151/ })).toBeNull();
     expect(useUiStore.getState().toasts[0].message).toContain("Cover active");
   });
 
@@ -51,7 +51,7 @@ describe("CoverScreen", () => {
       fakeApi(routes({ "POST /policies/11/activate": apiError("INSUFFICIENT_WALLET_BALANCE", 409) })),
     );
     await quoteByText();
-    fireEvent.click(screen.getByRole("button", { name: /Pay ₹167/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Pay ₹151/ }));
     expect(await screen.findByRole("link", { name: "Top up" })).toHaveAttribute("href", "/wallet");
     expect(useUiStore.getState().toasts[0].message).toBe("Your wallet balance is too low for this premium.");
   });
