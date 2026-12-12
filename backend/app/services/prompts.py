@@ -22,7 +22,9 @@ Reply with one JSON object and nothing else: {"complaint": "..."}.
 The complaint is in plain English, under 250 words, factual and first person, and covers: date of the call, the
 type of fraud, what the caller claimed and demanded (quote the red flags given), any amount or details asked for,
 and that no money should be considered lost unless stated. Leave clearly marked blanks like [caller number] for
-facts that are not given. Do not invent names, numbers or amounts."""
+facts that are not given. Do not invent names, numbers or amounts. State only demands and details that appear in
+the transcript: if the caller did not ask for bank details, OTP, PIN or Aadhaar, do not say they did. Write any
+quoted words exactly as in the transcript."""
 
 
 def explain_user_message(transcript: str, verdict: str, scam_type: str | None, scam_probability: float,
