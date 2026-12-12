@@ -1,10 +1,11 @@
 """Risk-model HTTP service: POST /score {task, input} -> label + probabilities. Logs never contain transcripts."""
+import hmac
 import json
 import logging
 import time
 from typing import Annotated, Literal
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from common.labels import (
@@ -56,14 +57,26 @@ def build_prompt(request: ScamRequest | PriceRequest) -> str:
     return render_price_prompt(PriceProfile(**request.input.model_dump()))
 
 
-def create_app(scorer: LabelScorer) -> FastAPI:
-    app = FastAPI(title="Raksha risk model", version="0.1.0")
+def bearer_guard(token: str):
+    """Every scoring request must carry the shared secret as `Authorization: Bearer <token>` (constant-time check)."""
+    expected = f"Bearer {token}".encode()
+
+    def check(authorization: Annotated[str | None, Header()] = None) -> None:
+        if authorization is None or not hmac.compare_digest(authorization.encode(), expected):
+            raise HTTPException(status_code=401, detail="missing or wrong token")
+
+    return check
+
+
+def create_app(scorer: LabelScorer, token: str) -> FastAPI:
+    app = FastAPI(title="Raksha risk model", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    guard = bearer_guard(token)
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "model_id": scorer.model_id}
 
-    @app.post("/score", response_model=ScoreResponse)
+    @app.post("/score", response_model=ScoreResponse, dependencies=[Depends(guard)])
     def score(request: ScoreRequest) -> ScoreResponse:
         started = time.perf_counter()
         probabilities = softmax(scorer.label_logprobs(build_prompt(request), LABELS_BY_TASK[request.task]))

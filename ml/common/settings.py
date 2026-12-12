@@ -22,3 +22,4 @@ class ServeSettings(BaseSettings):
     RISK_MODEL_DEVICE: Literal["cpu", "mps", "cuda"]
     RISK_MODEL_DTYPE: Literal["float16", "bfloat16", "float32"]
     RISK_MODEL_PORT: int = Field(gt=0, lt=65536)
+    RISK_MODEL_TOKEN: str = Field(min_length=32)  # shared secret the backend sends as a Bearer token
