@@ -8,10 +8,13 @@ import { MEMBER, fakeApi, fakeFamily, page, renderWith } from "./helpers/service
 describe("FamilyScreen", () => {
   beforeEach(() => useUiStore.setState({ toasts: [] }));
 
-  it("lists members with their role and what Raksha does for them", async () => {
+  it("shows the family in one card: count, add panel and members with their role", async () => {
     renderWith(<FamilyScreen />, fakeApi(() => page([MEMBER])));
     expect(await screen.findByText("fisherman")).toBeInTheDocument();
-    expect(screen.getAllByText("Earns for the family. Weather cover protects their income.").length).toBeGreaterThan(0);
+    const card = screen.getByRole("region", { name: "Your family" });
+    expect(card).toHaveTextContent("1 member");
+    expect(card).toHaveTextContent("Add a member");
+    expect(screen.getByText("Earns for the family. Weather cover protects their income.")).toBeInTheDocument();
   });
 
   it("previews the new member, picks the role from a tile and adds them", async () => {

@@ -220,36 +220,38 @@
   }
 }
 
-/* Family: the live avatar preview and the two role tiles. */
+/* Family: one card with a dashed badge, an inset add-member panel with a live avatar preview, and member rows. */
 @layer components {
   .family-preview {
-    width: 3.75rem;
-    height: 3.75rem;
-    font-size: 1.1rem;
+    width: 3rem;
+    height: 3rem;
+    font-size: 1rem;
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-text-100) 8%, transparent);
     transition: background 300ms ease;
   }
-  .family-role {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
-    padding: 0.9rem 1rem;
-    border-radius: 1rem;
-    text-align: left;
-    color: var(--color-text-300);
-    border: 1px solid color-mix(in oklab, var(--color-text-100) 10%, transparent);
-    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
-  }
-  .family-role:hover { border-color: color-mix(in oklab, var(--color-text-100) 25%, transparent); }
-  .family-role-on,
-  .family-role-on:hover {
+  .family-badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
     color: var(--color-ember-300);
-    border-color: var(--color-ember-500);
     background: color-mix(in oklab, var(--color-ember-500) 12%, transparent);
+    outline: 1px dashed color-mix(in oklab, var(--color-ember-300) 45%, transparent);
+    outline-offset: 4px;
   }
+  .family-divider { border: 0; border-top: 1px dashed color-mix(in oklab, var(--color-text-100) 18%, transparent); }
+  .family-inset {
+    padding: 1.25rem;
+    border-radius: 1.25rem;
+    background: color-mix(in oklab, var(--color-text-100) 4%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 8%, transparent);
+  }
+  .family-row { padding: 0.6rem 0.5rem; border-radius: 1rem; transition: background-color 180ms ease; }
+  .family-row:hover { background: color-mix(in oklab, var(--color-text-100) 5%, transparent); }
 
   @media (prefers-reduced-motion: reduce) {
-    .family-preview, .family-role { transition: none; }
+    .family-preview, .family-row { transition: none; }
   }
 }
