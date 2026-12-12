@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { secondaryButtonClass } from "@/components/ui";
 import { describeError } from "@/lib/describeError";
 import { api, useAuthStore } from "@/lib/session";
 import type { HealthStatus } from "@/types/api";
@@ -29,22 +30,38 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-4xl font-bold tracking-wider uppercase">Raksha</h1>
-      <p>Namaskar, {user?.name}.</p>
-      {family && (
-        <p data-testid="family">
-          {family.name} · {family.district} · safety score {family.safety_score}
-        </p>
-      )}
-      <p data-testid="health" className="text-sm text-neutral-400">
+    <main className="min-h-screen bg-ink-950">
+      <header className="bg-dusk px-8 pb-6 pt-16">
+        <div className="mx-auto flex max-w-3xl items-end justify-between">
+          <div>
+            <h1 className="font-mono text-4xl font-bold uppercase tracking-[0.08em]">Raksha</h1>
+            <p className="mt-1 text-text-100/90">Namaskar, {user?.name}.</p>
+          </div>
+          <button type="button" onClick={onLogout} className={secondaryButtonClass}>
+            Log out
+          </button>
+        </div>
+      </header>
+      <section className="mx-auto mt-8 grid max-w-3xl gap-4 px-8 sm:grid-cols-2">
+        {family && (
+          <div data-testid="family" className="rounded-xs border border-line-700 bg-ink-900 p-5">
+            <p className="text-sm text-text-500">Family</p>
+            <p className="mt-1 text-lg font-semibold">{family.name}</p>
+            <p className="text-sm text-text-300">{family.district}</p>
+          </div>
+        )}
+        {family && (
+          <div className="rounded-xs border border-line-700 bg-ink-900 p-5">
+            <p className="text-sm text-text-500">Safety score</p>
+            <p className="mt-1 font-mono text-3xl text-ember-300">{family.safety_score}</p>
+          </div>
+        )}
+      </section>
+      <p data-testid="health" className="mx-auto mt-6 max-w-3xl px-8 text-sm text-text-500">
         {health.kind === "loading" && "Checking backend…"}
         {health.kind === "ok" && `Backend: ${health.health.status}, database: ${health.health.database}`}
         {health.kind === "error" && `Backend error: ${health.message}`}
       </p>
-      <button type="button" onClick={onLogout} className="rounded-sm bg-neutral-800 px-4 py-2">
-        Log out
-      </button>
     </main>
   );
 }

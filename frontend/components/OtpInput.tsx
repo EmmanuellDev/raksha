@@ -1,6 +1,7 @@
 "use client";
 
 import { onlyDigits } from "@/components/digits";
+import { fieldClass, labelClass } from "@/components/ui";
 
 interface OtpInputProps {
   value: string;
@@ -11,11 +12,11 @@ interface OtpInputProps {
 
 export function OtpInput({ value, onChange, length, disabled }: OtpInputProps) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm text-neutral-300">{length}-digit code sent by SMS</span>
+    <label className="flex flex-col gap-1.5">
+      <span className={labelClass}>{length}-digit code sent by SMS</span>
       <input
         aria-label="One-time code"
-        className="rounded-sm border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-2xl tracking-[0.5em]"
+        className={`${fieldClass} text-center text-2xl tracking-[0.5em]`}
         autoComplete="one-time-code"
         inputMode="numeric"
         maxLength={length}

@@ -26,7 +26,7 @@ export function AuthGuard({ useAuth, loginPath, children }: AuthGuardProps) {
   }, [status, router, loginPath]);
 
   if (status !== "authenticated") {
-    return <p className="p-8 text-neutral-400">Checking your session…</p>;
+    return <p className="p-8 text-text-500">Checking your session…</p>;
   }
   return <>{children}</>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { onlyDigits } from "@/components/digits";
+import { labelClass } from "@/components/ui";
 
 export const LOCAL_PHONE_DIGITS = 10;
 
@@ -13,13 +14,14 @@ interface PhoneInputProps {
 
 export function PhoneInput({ countryCode, value, onChange, disabled }: PhoneInputProps) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm text-neutral-300">Mobile number</span>
-      <div className="flex items-stretch rounded-sm border border-neutral-700 bg-neutral-900">
-        <span className="px-3 py-2 text-neutral-400">{countryCode}</span>
+    <label className="flex flex-col gap-1.5">
+      <span className={labelClass}>Mobile number</span>
+      <div className="flex items-stretch rounded-xs border border-line-700 bg-ink-850 focus-within:border-ember-500">
+        <span className="flex items-center border-r border-line-700 px-3 text-text-300">{countryCode}</span>
         <input
           aria-label="Mobile number"
-          className="flex-1 bg-transparent px-2 py-2 text-lg"
+          className="flex-1 bg-transparent px-3 py-2.5 text-lg tracking-wider text-text-100 placeholder:text-text-500 focus:outline-none"
+          placeholder="98765 43210"
           type="tel"
           autoComplete="tel-national"
           inputMode="numeric"

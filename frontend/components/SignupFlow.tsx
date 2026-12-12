@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { FormError } from "@/components/FormError";
 import { OtpInput } from "@/components/OtpInput";
 import { LOCAL_PHONE_DIGITS, PhoneInput } from "@/components/PhoneInput";
 import { PinInput } from "@/components/PinInput";
+import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui";
 import { describeError } from "@/lib/describeError";
 import type { ConfirmOtp } from "@/lib/firebase";
 import type { Language, RegisterRequest } from "@/types/api";
@@ -30,8 +31,17 @@ export interface SignupFlowProps {
 
 type Step = { kind: "phone" } | { kind: "otp"; confirm: ConfirmOtp } | { kind: "details"; idToken: string };
 
-const input = "rounded-sm border border-neutral-700 bg-neutral-900 px-3 py-2";
-const primary = "rounded-sm bg-orange-600 px-4 py-2 disabled:opacity-50";
+const input = fieldClass;
+const primary = primaryButtonClass;
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className={labelClass}>{label}</span>
+      {children}
+    </label>
+  );
+}
 
 export function SignupFlow({ countryCode, pinMinLength, pinMaxLength, sendOtp, register, onDone }: SignupFlowProps) {
   const [step, setStep] = useState<Step>({ kind: "phone" });
@@ -92,7 +102,10 @@ export function SignupFlow({ countryCode, pinMinLength, pinMaxLength, sendOtp, r
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl">Create your account</h2>
+      <div>
+        <h2 className="text-xl font-semibold">Create your account</h2>
+        <p className="mt-1 text-sm text-text-500">Step {step.kind === "phone" ? 1 : step.kind === "otp" ? 2 : 3} of 3 · {step.kind === "phone" ? "Verify your mobile" : step.kind === "otp" ? "Enter the SMS code" : "Your details"}</p>
+      </div>
       {step.kind === "phone" && (
         <form onSubmit={onPhone} className="flex flex-col gap-4">
           <PhoneInput countryCode={countryCode} value={phone} onChange={setPhone} disabled={busy} />
@@ -110,21 +123,29 @@ export function SignupFlow({ countryCode, pinMinLength, pinMaxLength, sendOtp, r
         </form>
       )}
       {step.kind === "details" && (
-        <form onSubmit={onDetails} className="flex flex-col gap-3">
-          <input aria-label="Your name" placeholder="Your name" className={input} value={name}
-            onChange={(e) => setName(e.target.value)} maxLength={120} />
+        <form onSubmit={onDetails} className="flex flex-col gap-4">
+          <Field label="Your name">
+            <input aria-label="Your name" placeholder="e.g. Sabitri Behera" className={input} value={name}
+              onChange={(e) => setName(e.target.value)} maxLength={120} />
+          </Field>
           <PinInput label={`Choose a ${pinMinLength}–${pinMaxLength} digit PIN`} value={pin} onChange={setPin}
             maxLength={pinMaxLength} disabled={busy} />
           <PinInput label="Repeat PIN" value={pinAgain} onChange={setPinAgain} maxLength={pinMaxLength} disabled={busy} />
-          {pinAgain.length > 0 && !pinsMatch && <p className="text-sm text-amber-300">The PINs don&apos;t match.</p>}
-          <input aria-label="Family name" placeholder="Family name" className={input} value={familyName}
-            onChange={(e) => setFamilyName(e.target.value)} maxLength={120} />
-          <input aria-label="District" placeholder="District (e.g. Puri)" className={input} value={district}
-            onChange={(e) => setDistrict(e.target.value)} maxLength={80} />
-          <select aria-label="Language" className={input} value={language}
-            onChange={(e) => setLanguage(e.target.value as Language)}>
-            {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-          </select>
+          {pinAgain.length > 0 && !pinsMatch && <p className="text-sm text-warn-500">The PINs don&apos;t match.</p>}
+          <Field label="Family name">
+            <input aria-label="Family name" placeholder="e.g. Behera family" className={input} value={familyName}
+              onChange={(e) => setFamilyName(e.target.value)} maxLength={120} />
+          </Field>
+          <Field label="District">
+            <input aria-label="District" placeholder="e.g. Puri" className={input} value={district}
+              onChange={(e) => setDistrict(e.target.value)} maxLength={80} />
+          </Field>
+          <Field label="Preferred language">
+            <select aria-label="Language" className={input} value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}>
+              {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+            </select>
+          </Field>
           <button type="submit" disabled={!detailsReady || busy} className={primary}>
             {busy ? "Creating account…" : "Create account"}
           </button>

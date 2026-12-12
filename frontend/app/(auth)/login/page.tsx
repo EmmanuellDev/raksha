@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { FormError } from "@/components/FormError";
 import { LOCAL_PHONE_DIGITS, PhoneInput } from "@/components/PhoneInput";
 import { PinInput } from "@/components/PinInput";
+import { linkClass, primaryButtonClass } from "@/components/ui";
 import { describeError } from "@/lib/describeError";
 import { config, useAuthStore } from "@/lib/session";
 
@@ -37,15 +38,18 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <h2 className="text-xl">Log in</h2>
+      <div>
+        <h2 className="text-xl font-semibold">Log in</h2>
+        <p className="mt-1 text-sm text-text-500">Use your mobile number and PIN.</p>
+      </div>
       <PhoneInput countryCode={config.phoneCountryCode} value={phone} onChange={setPhone} disabled={busy} />
       <PinInput label="PIN" value={pin} onChange={setPin} maxLength={config.pinMaxLength} disabled={busy} />
       <FormError message={error} />
-      <button type="submit" disabled={!ready || busy} className="rounded-sm bg-orange-600 px-4 py-2 disabled:opacity-50">
+      <button type="submit" disabled={!ready || busy} className={primaryButtonClass}>
         {busy ? "Logging in…" : "Log in"}
       </button>
-      <p className="text-sm text-neutral-400">
-        New here? <Link href="/signup" className="underline">Create an account</Link>
+      <p className="text-center text-sm text-text-500">
+        New here? <Link href="/signup" className={linkClass}>Create an account</Link>
       </p>
     </form>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { onlyDigits } from "@/components/digits";
+import { fieldClass, labelClass } from "@/components/ui";
 
 interface PinInputProps {
   label: string;
@@ -12,11 +13,11 @@ interface PinInputProps {
 
 export function PinInput({ label, value, onChange, maxLength, disabled }: PinInputProps) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm text-neutral-300">{label}</span>
+    <label className="flex flex-col gap-1.5">
+      <span className={labelClass}>{label}</span>
       <input
         aria-label={label}
-        className="rounded-sm border border-neutral-700 bg-neutral-900 px-3 py-2 text-xl tracking-[0.4em]"
+        className={`${fieldClass} text-xl tracking-[0.4em]`}
         type="password"
         autoComplete="current-password"
         inputMode="numeric"
