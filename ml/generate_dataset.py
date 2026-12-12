@@ -1,0 +1,140 @@
+"""Generate the risk-model training data with Adaption "Invent a Dataset".
+
+  uv run python generate_dataset.py            # estimate only: prints credits, creates nothing
+  uv run python generate_dataset.py --confirm  # creates both datasets, waits, downloads JSONL to data/raw/
+"""
+import argparse
+import json
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from common.adaption_api import AdaptionApi
+from common.labels import PERILS, PRICE_LABELS, SCAM_LABELS, TASK_PRICE_RISK, TASK_SCAM_CALL
+from common.settings import AdaptionSettings
+
+RAW_DIR = Path("data/raw")
+POLL_SECONDS = 20
+DONE = {"succeeded", "failed"}
+
+DISTRICTS = "Puri, Balasore, Bhadrak, Kendrapara, Jagatsinghpur, Ganjam, Cuttack, Khordha, Mayurbhanj, Kalahandi"
+OCCUPATIONS = ("fisher, marine fishing boat crew, paddy farmer, vegetable farmer, daily-wage construction worker, "
+               "small shop owner, street vendor, auto-rickshaw driver, homemaker, retired pensioner, salaried clerk")
+
+SCAM_PROMPT = f"""Create an instruction dataset for classifying phone calls received by people in Odisha, India,
+especially elderly people and low-income families.
+
+Every row MUST have this exact shape.
+prompt:
+TASK: {TASK_SCAM_CALL}
+TRANSCRIPT:
+<a realistic phone call transcript of 4 to 14 turns, each turn on its own line starting with "Caller:" or "Receiver:">
+completion: exactly one label from this list and nothing else: {", ".join(SCAM_LABELS)}
+
+Label meanings:
+- SCAM_DIGITAL_ARREST: caller poses as police, CBI, customs or a court, claims a crime or "digital arrest", demands money or video-call compliance.
+- SCAM_FAKE_KYC: caller poses as a bank or telecom, says KYC/PAN/Aadhaar must be updated, asks for OTP, card details, or to install a screen-sharing app.
+- SCAM_COURIER_CUSTOMS: caller claims a parcel with drugs or contraband in the receiver's name, or a customs fee to release a parcel.
+- SCAM_LOTTERY: caller announces a prize, lottery, KBC win or lucky draw and asks for a processing fee or tax first.
+- SCAM_RELATIVE_IMPERSONATION: caller pretends to be a son, grandson or relative in an emergency (accident, arrest, hospital) asking for urgent UPI money, often from a new number.
+- SUSPICIOUS: unusual or pushy but not clearly a scam, e.g. unknown caller asking personal details without asking for money yet.
+- SAFE_BANK: a genuine bank call that never asks for OTP, PIN, passwords or payments (e.g. branch appointment reminder, loan status).
+- SAFE_DELIVERY: a genuine delivery call about address or timing, with no payment request beyond normal cash on delivery.
+- SAFE_OTHER: ordinary calls from family, doctors, shops, government helplines or neighbours.
+
+Language mix: about 45% Hindi in Devanagari script, 30% code-mixed Hinglish in Latin script, 25% English.
+Use Indian names, Indian banks (SBI, Bank of India, UCO, Odisha Gramya Bank), UPI, rupee amounts and Odisha places ({DISTRICTS}).
+Class balance: roughly equal rows for each of the five SCAM labels; SUSPICIOUS about 10%; the three SAFE labels together about 30%.
+Make scams realistic and varied (urgency, fear, authority, secrecy). Make genuine calls realistic too, including some that mention
+banks or parcels without any fraud, so the classifier must read the content. Never put the label or any explanation inside the prompt.
+"""
+
+PRICE_PROMPT = f"""Create an instruction dataset for an underwriting model that prices weekly parametric weather micro-insurance
+for low-income families in Odisha, India. A payout happens automatically when a weather threshold is crossed.
+
+Every row MUST have this exact shape.
+prompt:
+TASK: {TASK_PRICE_RISK}
+occupation: <one of: {OCCUPATIONS}>
+district: <one of: {DISTRICTS}>
+peril: <one of: {", ".join(PERILS)}>
+weekly_income_inr: <integer rupees, 800 to 15000>
+coverage_amount_inr: <integer rupees, 2000 to 200000>
+completion: exactly one label from this list and nothing else: {", ".join(PRICE_LABELS)}
+
+Label meanings (judge exposure of this occupation to this peril in this district, plus affordability):
+- BAND_1: very low risk (little exposure, e.g. salaried clerk inland, heatwave, modest cover).
+- BAND_2: low risk.
+- BAND_3: moderate risk.
+- BAND_4: high risk (e.g. fisher in a coastal district for cyclone).
+- BAND_5: very high but still insurable risk.
+- REFUSE_OVER_INSURED: coverage far above what this person could lose, roughly more than 12 weeks of income.
+- REFUSE_UNAFFORDABLE: even a fair premium for this risk would take more than about 10% of weekly income.
+- REFUSE_CERTAIN_LOSS: the loss is near-certain every season for this place and occupation, so it is not insurable risk.
+
+Coastal districts (Puri, Balasore, Bhadrak, Kendrapara, Jagatsinghpur, Ganjam) carry higher cyclone and heavy_rain risk;
+western districts (Kalahandi) carry higher heatwave risk. Outdoor and sea-going work is more exposed than indoor work.
+Class balance: roughly equal rows across the five BAND labels, and each REFUSE label about 8 to 10% of rows.
+Vary every field; keep numbers consistent with the label. Never put the label or any explanation inside the prompt.
+"""
+
+
+@dataclass(frozen=True)
+class Job:
+    name: str
+    rows: int
+    prompt: str
+
+
+JOBS = (Job("raksha-scam-calls", 800, SCAM_PROMPT), Job("raksha-loss-scenarios", 700, PRICE_PROMPT))
+
+
+def estimate(api: AdaptionApi) -> None:
+    total = 0.0
+    for job in JOBS:
+        body = api.invent(job.name, job.rows, job.prompt, estimate=True, idempotency_key=f"{job.name}-estimate")
+        total += float(body.get("estimated_credits") or 0)
+        print(f"{job.name}: rows={job.rows} estimated_credits={body.get('estimated_credits')} "
+              f"available_credits={body.get('available_credits')}")
+    print(f"TOTAL estimated_credits={total:g}  (nothing created; rerun with --confirm to spend)")
+
+
+def run(api: AdaptionApi) -> None:
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    started = {job.name: api.invent(job.name, job.rows, job.prompt, estimate=False, idempotency_key=job.name)["id"]
+               for job in JOBS}
+    for name, dataset_id in started.items():
+        print(f"started {name}: dataset_id={dataset_id}")
+    for name, dataset_id in started.items():
+        info = _wait(api, dataset_id, name)
+        if info["status"] != "succeeded":
+            raise SystemExit(f"{name} failed: {info.get('error_data')}")
+        (RAW_DIR / f"{name}.jsonl").write_text(api.download_dataset(dataset_id, "jsonl"), encoding="utf-8")
+        meta = {"dataset_id": dataset_id, "row_count": info.get("row_count")}
+        (RAW_DIR / f"{name}.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"downloaded {name}: rows={info.get('row_count')} -> {RAW_DIR / (name + '.jsonl')}")
+
+
+def _wait(api: AdaptionApi, dataset_id: str, name: str) -> dict:
+    while True:
+        info = api.get_dataset(dataset_id)
+        progress = info.get("progress") or {}
+        print(f"{name}: status={info['status']} {progress.get('percent', '?')}%")
+        if info["status"] in DONE:
+            return info
+        time.sleep(POLL_SECONDS)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--confirm", action="store_true", help="actually create the datasets (spends credits)")
+    args = parser.parse_args()
+    api = AdaptionApi(AdaptionSettings())  # type: ignore[call-arg]
+    try:
+        run(api) if args.confirm else estimate(api)
+    finally:
+        api.close()
+
+
+if __name__ == "__main__":
+    main()
