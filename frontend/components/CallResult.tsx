@@ -54,7 +54,7 @@ export function CallResult({ call }: { call: CallDetail }) {
           <h3 className={headingClass}>Report it</h3>
           {report ? (
             <>
-              <pre className="whitespace-pre-wrap rounded-xs bg-ink-850 p-3 font-sans text-sm text-text-300">
+              <pre className="whitespace-pre-wrap rounded-xl bg-ink-850 p-3 font-sans text-sm text-text-300">
                 {report.complaint_text}
               </pre>
               <p className={mutedClass}>File it at cybercrime.gov.in or call 1930.</p>

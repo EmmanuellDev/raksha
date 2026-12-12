@@ -21,7 +21,7 @@ export function VerdictCard({
   scamType: string | null;
 }) {
   return (
-    <div data-testid="verdict" className={`@container rounded-xs border-2 bg-ink-900 p-6 ${BORDER[verdict]}`}>
+    <div data-testid="verdict" className={`@container rounded-3xl border-2 bg-ink-900 p-6 ${BORDER[verdict]}`}>
       {/* Sized to the card so the longest word (SUSPICIOUS) always fits. */}
       <p className="font-display text-[clamp(1.5rem,9cqw,3rem)] font-bold leading-tight">{WORD[verdict]}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-text-300">

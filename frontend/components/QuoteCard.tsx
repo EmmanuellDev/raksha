@@ -25,7 +25,7 @@ export function QuoteCard({ policy, playAudio = true }: { policy: Policy; playAu
   const refused = policy.status === "refused";
   const trigger = policy.trigger_threshold;
   return (
-    <article data-testid="quote" className="flex flex-col gap-4 rounded-xs border border-line-700 bg-ink-900 p-5">
+    <article data-testid="quote" className="dash-card flex flex-col gap-4 p-5">
       <header className="flex items-center justify-between">
         <h3 className="font-display text-lg">{PERIL_LABEL[policy.peril] ?? policy.peril} cover</h3>
         <StatusBadge tone={POLICY_TONE[policy.status]} label={policy.status} />

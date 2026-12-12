@@ -24,7 +24,7 @@ export function ErrorToast() {
           type="button"
           role={t.kind === "error" ? "alert" : "status"}
           onClick={() => dismiss(t.id)}
-          className={`rounded-xs border bg-ink-850 px-4 py-3 text-left text-sm text-text-100 ${
+          className={`rounded-2xl border bg-ink-850 px-4 py-3 text-left text-sm text-text-100 ${
             t.kind === "error" ? "border-danger-500" : "border-safe-500"
           }`}
         >

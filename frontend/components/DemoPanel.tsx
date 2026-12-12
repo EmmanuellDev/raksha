@@ -38,7 +38,7 @@ export function DemoPanel({ district, onPaid }: { district: string; onPaid: () =
   if (disabled) return null;
   const paid = result?.payouts.reduce((sum, p) => sum + p.amount, 0) ?? 0;
   return (
-    <section data-testid="demo-panel" className="flex flex-col gap-3 rounded-xs border border-dashed border-info-500 p-5">
+    <section data-testid="demo-panel" className="flex flex-col gap-3 rounded-3xl border border-dashed border-info-500 p-5">
       <h2 className={headingClass}>Demo: simulate weather</h2>
       <p className={mutedClass}>Pretend the trigger reading is hit in {district} today. Real cover uses Open-Meteo.</p>
       <label className="flex flex-col gap-1.5">

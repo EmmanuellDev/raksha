@@ -101,7 +101,7 @@ export function CoverScreen() {
             weekly income.
           </p>
           <MemberSelect members={members} value={memberId} onChange={setMemberId} />
-          <div role="tablist" className="inline-flex w-fit gap-1 rounded-xs border border-line-700 bg-ink-850 p-1">
+          <div role="tablist" className="inline-flex w-fit gap-1 rounded-full border border-line-700 bg-ink-850 p-1">
             {(["text", "voice"] as const).map((m) => (
               <button
                 key={m}
@@ -109,7 +109,7 @@ export function CoverScreen() {
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
-                className={`rounded-xs px-4 py-1 text-sm ${mode === m ? "bg-ink-800 text-text-100" : "text-text-300"}`}
+                className={`rounded-full px-4 py-1 text-sm ${mode === m ? "bg-ember-500 font-semibold text-ink-950" : "text-text-300"}`}
               >
                 {m === "text" ? "Type" : "Speak"}
               </button>

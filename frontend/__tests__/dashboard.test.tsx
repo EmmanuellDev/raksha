@@ -1,0 +1,92 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/wallet", useRouter: () => ({ replace: vi.fn() }) }));
+
+import { MIN_BAR, riskBars } from "@/components/dash/riskBars";
+import { FamilyRail, initials } from "@/components/shell/FamilyRail";
+import { isActive, titleFor } from "@/components/shell/nav";
+import { SideRail } from "@/components/shell/SideRail";
+import { greetingFor, TopBar } from "@/components/shell/TopBar";
+import { HomeScreen } from "@/screens/HomeScreen";
+import type { CallSummary, Payout } from "@/types/api";
+import { FAMILY, MEMBER, fakeApi, page, renderWith } from "./helpers/services";
+
+const call = (id: number, verdict: CallSummary["verdict"], p: number, at: string): CallSummary => ({
+  id, member_id: 3, verdict, scam_type: null, scam_probability: p, created_at: at,
+});
+
+describe("shell helpers", () => {
+  it("greets by the hour", () => {
+    expect(greetingFor(3)).toBe("Good night");
+    expect(greetingFor(9)).toBe("Good morning");
+    expect(greetingFor(14)).toBe("Good afternoon");
+    expect(greetingFor(20)).toBe("Good evening");
+  });
+
+  it("matches the current section and its title", () => {
+    expect(isActive("/", "/")).toBe(true);
+    expect(isActive("/shield/4", "/")).toBe(false);
+    expect(isActive("/shield/4", "/shield")).toBe(true);
+    expect(titleFor("/shield/4")).toBe("Scam Shield");
+    expect(titleFor("/nowhere")).toBe("Raksha");
+  });
+
+  it("makes initials from up to two names", () => {
+    expect(initials("ravi")).toBe("R");
+    expect(initials(" Sita  Devi Das ")).toBe("SD");
+  });
+});
+
+describe("riskBars", () => {
+  it("orders oldest first and floors tiny risks to a visible stub", () => {
+    const bars = riskBars(
+      [call(2, "scam", 0.97, "2026-12-12T10:00:00Z"), call(1, "safe", 0.01, "2026-12-11T10:00:00Z")],
+      () => "x",
+    );
+    expect(bars.map((b) => b.id)).toEqual([1, 2]);
+    expect(bars[0].height).toBe(MIN_BAR);
+    expect(bars[1].height).toBe(97);
+  });
+});
+
+describe("shell", () => {
+  it("marks the current section in the rail and logs out", () => {
+    const onLogout = vi.fn();
+    render(<SideRail onLogout={onLogout} />);
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+    screen.getByRole("button", { name: "Log out" }).click();
+    expect(onLogout).toHaveBeenCalled();
+  });
+
+  it("shows the family's safety and wallet in the top bar", () => {
+    render(<TopBar family={FAMILY} onLogout={vi.fn()} />);
+    expect(screen.getByTestId("safety-score")).toHaveTextContent("Safety 30");
+    expect(screen.getByTestId("wallet-balance")).toHaveTextContent("₹1,000");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Wallet");
+  });
+
+  it("lists each member in the family rail", () => {
+    render(<FamilyRail members={[MEMBER]} />);
+    expect(screen.getByText("R")).toBeInTheDocument();
+    expect(screen.getByText(/Ravi · earner, fisherman/)).toBeInTheDocument();
+  });
+});
+
+describe("HomeScreen", () => {
+  it("fills the bento from the family and the three lists", async () => {
+    const payout: Payout = { id: 1, policy_id: 1, trigger_event_id: 1, amount: 10000, audio_file: null, created_at: "2026-12-12T10:00:00Z" };
+    const api = fakeApi((path) => {
+      if (path.startsWith("GET /calls")) return page([call(1, "scam", 0.99, "2026-12-12T10:00:00Z"), call(2, "safe", 0.02, "2026-12-11T10:00:00Z")]);
+      if (path.startsWith("GET /payouts")) return page([payout]);
+      return page([]);
+    });
+    renderWith(<HomeScreen />, api);
+    await waitFor(() => expect(screen.getByText("1 of the last 2 were scams")).toBeInTheDocument());
+    expect(screen.getAllByRole("listitem", { name: /risk/ })).toHaveLength(2);
+    expect(screen.getByText("+₹10,000")).toBeInTheDocument();
+    expect(screen.getByText("fisherman")).toBeInTheDocument();
+    expect(screen.getByText("No active cover.")).toBeInTheDocument();
+  });
+});

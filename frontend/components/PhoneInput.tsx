@@ -16,7 +16,7 @@ export function PhoneInput({ countryCode, value, onChange, disabled }: PhoneInpu
   return (
     <label className="flex flex-col gap-1.5">
       <span className={labelClass}>Mobile number</span>
-      <div className="flex items-stretch rounded-xs border border-line-700 bg-ink-850 focus-within:border-ember-500">
+      <div className="flex items-stretch overflow-hidden rounded-xl border border-line-700 bg-ink-850 focus-within:border-ember-500">
         <span className="flex items-center border-r border-line-700 px-3 text-text-300">{countryCode}</span>
         <input
           aria-label="Mobile number"
