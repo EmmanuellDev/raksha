@@ -327,7 +327,7 @@ The hour ranges are approximate times on Sat 12 Dec to Sun 13 Dec.
 ### Phase 0: Prerequisites before Phase 1 (about 15 minutes, done by Claude)
 Local tools checked on 12 Dec:
 - **Installed:** Python 3.12.13, Node 24, pnpm 10, uv 0.10, git, gh (logged in as EmmanuellDev), psql 18.
-- **Local Postgres is running** on port 5432, so dev and tests use it directly.
+- **Local database:** Homebrew PostgreSQL 16 on **port 5435** (user `emman`, local login without a password). Databases `raksha_dev` and `raksha_test` were created on 12 Dec. The PostgreSQL 18 server on port 5432 is not used. Dev URL: `postgresql+psycopg://emman@localhost:5435/raksha_dev`, set in `.env`.
 - **The Docker daemon is not running.** `docker-compose.yml` is kept only for deployment and reproducibility, not needed locally.
 
 Work:
