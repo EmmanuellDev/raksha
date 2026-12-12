@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failures, setFailures] = useState(0);
 
   const ready = phone.length === LOCAL_PHONE_DIGITS && pin.length >= config.pinMinLength;
 
@@ -30,6 +31,7 @@ export default function LoginPage() {
       router.replace("/");
     } catch (err) {
       setError(describeError(err));
+      setFailures((n) => n + 1);
       setPin("");
     } finally {
       setBusy(false);
@@ -37,14 +39,16 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} data-auth="login" className="auth-enter flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-semibold">Log in</h2>
+        <h2 className="text-2xl font-semibold">Log in</h2>
         <p className="mt-1 text-sm text-text-500">Use your mobile number and PIN.</p>
       </div>
       <PhoneInput countryCode={config.phoneCountryCode} value={phone} onChange={setPhone} disabled={busy} />
       <PinInput label="PIN" value={pin} onChange={setPin} maxLength={config.pinMaxLength} disabled={busy} />
-      <FormError message={error} />
+      <div key={failures} className={error ? "auth-shake" : undefined}>
+        <FormError message={error} />
+      </div>
       <button type="submit" disabled={!ready || busy} className={primaryButtonClass}>
         {busy ? "Logging in…" : "Log in"}
       </button>

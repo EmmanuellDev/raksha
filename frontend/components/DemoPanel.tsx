@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
+import { perilIcon } from "@/components/cover/perils";
 import { PERIL_LABEL } from "@/components/QuoteCard";
-import { fieldClass, headingClass, labelClass, mutedClass, rupees, secondaryButtonClass } from "@/components/ui";
+import { Icon } from "@/components/shell/icons";
+import { mutedClass, rupees, secondaryButtonClass } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
 import { useServices } from "@/lib/apiContext";
 import { useUiStore } from "@/store/uiStore";
@@ -38,19 +40,21 @@ export function DemoPanel({ district, onPaid }: { district: string; onPaid: () =
   if (disabled) return null;
   const paid = result?.payouts.reduce((sum, p) => sum + p.amount, 0) ?? 0;
   return (
-    <section data-testid="demo-panel" className="flex flex-col gap-3 rounded-xs border border-dashed border-info-500 p-5">
-      <h2 className={headingClass}>Demo: simulate weather</h2>
+    <section data-testid="demo-panel" className="dash-card demo-lab flex flex-col gap-4 p-5">
+      <header className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold text-text-100">Weather lab</h2>
+        <span className="dash-chip">Demo</span>
+      </header>
       <p className={mutedClass}>Pretend the trigger reading is hit in {district} today. Real cover uses Open-Meteo.</p>
-      <label className="flex flex-col gap-1.5">
-        <span className={labelClass}>Event</span>
-        <select className={fieldClass} value={peril} onChange={(e) => setPeril(e.target.value as typeof peril)}>
-          {PERILS.map((p) => (
-            <option key={p} value={p}>
-              {PERIL_LABEL[p]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div role="radiogroup" aria-label="Event" className="grid grid-cols-3 gap-2">
+        {PERILS.map((p) => (
+          <button key={p} type="button" role="radio" aria-checked={peril === p} onClick={() => setPeril(p)}
+            className={`demo-peril ${peril === p ? "demo-peril-on" : ""}`}>
+            <Icon name={perilIcon(p)} className="h-6 w-6" />
+            <span className="text-xs">{PERIL_LABEL[p]}</span>
+          </button>
+        ))}
+      </div>
       <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => void simulate()}>
         {busy ? "Simulating…" : `Simulate ${PERIL_LABEL[peril].toLowerCase()}`}
       </button>

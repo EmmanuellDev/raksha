@@ -45,6 +45,13 @@ describe("CoverScreen", () => {
     expect(useUiStore.getState().toasts[0].message).toContain("Cover active");
   });
 
+  it("fills the request from a peril chip", () => {
+    renderWith(<CoverScreen />, fakeApi(routes()));
+    fireEvent.click(screen.getByRole("button", { name: "Heatwave" }));
+    expect(screen.getByLabelText("Your request")).toHaveValue("Heatwave cover, ");
+    expect(screen.queryByText("Quotes waiting")).toBeNull();
+  });
+
   it("points to the wallet when the balance is too low", async () => {
     renderWith(
       <CoverScreen />,

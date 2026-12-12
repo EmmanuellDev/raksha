@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { LEVEL_BARS, levelOf, pushLevel } from "@/components/shield/level";
 import { labelClass, secondaryButtonClass } from "@/components/ui";
 import { useServices } from "@/lib/apiContext";
 import { concat, encodeWav, resample, WAV_SAMPLE_RATE } from "@/lib/wav";
@@ -16,14 +17,18 @@ interface Capture {
   timer: ReturnType<typeof setInterval>;
 }
 
-/** Record in the browser (encoded as WAV) or upload a file. Reports the chosen audio, or null when cleared. */
-export function AudioRecorder({ onAudio, disabled }: { onAudio: (audio: Blob | null) => void; disabled?: boolean }) {
+/** Record in the browser (encoded as WAV) or upload a file. Reports the chosen audio, or null when cleared.
+ *  `large` shows a big round record button with a live level meter (Scam Shield); otherwise compact buttons. */
+export function AudioRecorder({ onAudio, disabled, large = false }: {
+  onAudio: (audio: Blob | null) => void; disabled?: boolean; large?: boolean;
+}) {
   const { recordMaxSeconds } = useServices();
   const capture = useRef<Capture | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [recording, setRecording] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
+  const [levels, setLevels] = useState<number[]>([]);
 
   async function start() {
     setMicError(null);
@@ -38,7 +43,11 @@ export function AudioRecorder({ onAudio, disabled }: { onAudio: (audio: Blob | n
     const source = context.createMediaStreamSource(stream);
     const node = context.createScriptProcessor(BUFFER_SIZE, 1, 1);
     const chunks: Float32Array[] = [];
-    node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    node.onaudioprocess = (e) => {
+      const chunk = new Float32Array(e.inputBuffer.getChannelData(0));
+      chunks.push(chunk);
+      if (large) setLevels((prev) => pushLevel(prev, levelOf(chunk)));
+    };
     source.connect(node);
     node.connect(context.destination);
     const started = Date.now();
@@ -49,6 +58,7 @@ export function AudioRecorder({ onAudio, disabled }: { onAudio: (audio: Blob | n
     }, 250);
     capture.current = { stream, context, node, chunks, timer };
     setSeconds(0);
+    setLevels([]);
     setRecording(true);
     setChosen(null);
     onAudio(null);
@@ -83,6 +93,39 @@ export function AudioRecorder({ onAudio, disabled }: { onAudio: (audio: Blob | n
   function onFile(file: File | undefined) {
     setChosen(file ? file.name : null);
     onAudio(file ?? null);
+  }
+
+  if (large) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-2">
+        <button type="button" disabled={disabled} onClick={() => void (recording ? stop() : start())}
+          className={`shield-mic ${recording ? "shield-mic-on" : ""}`}>
+          <span className="shield-mic-ring" aria-hidden /><span className="shield-mic-ring" aria-hidden />
+          <span className="sr-only">{recording ? "Stop recording" : "Record"}</span>
+          <svg aria-hidden viewBox="0 0 24 24" className="relative h-9 w-9" fill="none" stroke="currentColor" strokeWidth={1.8}
+            strokeLinecap="round">
+            {recording ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+              : <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6.5 9a6.5 6.5 0 0 0 13 0M12 18.5V21" />}
+          </svg>
+        </button>
+        <div aria-hidden className="flex h-10 items-center gap-1">
+          {Array.from({ length: LEVEL_BARS }, (_, i) => {
+            const level = levels[i - (LEVEL_BARS - levels.length)] ?? 0;
+            return <span key={i} className="shield-level" style={{ height: `${Math.max(8, level * 100)}%` }} />;
+          })}
+        </div>
+        <p className="text-sm text-text-300" aria-live="polite">
+          {recording ? <span className="text-danger-500">● Recording {seconds}s / {recordMaxSeconds}s · tap to stop</span>
+            : chosen ?? "Tap to record the caller on speaker"}
+        </p>
+        <label className="dash-chip cursor-pointer">
+          or upload a recording
+          <input type="file" accept="audio/*" className="sr-only" disabled={disabled || recording}
+            onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
+        {micError && <p className="text-center text-sm text-warn-500">{micError}</p>}
+      </div>
+    );
   }
 
   return (

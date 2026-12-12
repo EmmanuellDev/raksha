@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 from app.core.pagination import Page, PageParams
 from app.models import CallAnalysis, User
+from app.models.enums import Verdict
 from app.repositories.call_analysis_repository import CallAnalysisRepository
 from app.repositories.family_repository import FamilyRepository
 from app.repositories.member_repository import MemberRepository
@@ -76,12 +77,13 @@ def get_call(call_id: int, user: User, session: Session) -> CallOut:
     return to_call_out(_owned_call(call_id, user, session))
 
 
-def list_calls(user: User, session: Session, params: PageParams, member_id: int | None) -> Page[CallSummary]:
+def list_calls(user: User, session: Session, params: PageParams, member_id: int | None,
+               verdict: Verdict | None = None) -> Page[CallSummary]:
     if user.family_id is None:
         raise AppError(ErrorCode.FAMILY_NOT_FOUND)
     if member_id is not None:
         _members(session).get_owned(user, member_id)
-    items, total = CallAnalysisRepository(session).list_for_family(user.family_id, params, member_id)
+    items, total = CallAnalysisRepository(session).list_for_family(user.family_id, params, member_id, verdict)
     return Page[CallSummary].build([CallSummary.model_validate(c) for c in items], params, total)
 
 

@@ -4,6 +4,7 @@ from sqlalchemy import func, or_, select
 
 from app.core.pagination import PageParams
 from app.models import CallAnalysis, Member
+from app.models.enums import Verdict
 from app.repositories.base import BaseRepository
 
 
@@ -17,11 +18,14 @@ class CallAnalysisRepository(BaseRepository):
         return call
 
     def list_for_family(self, family_id: int, params: PageParams,
-                        member_id: int | None = None) -> tuple[list[CallAnalysis], int]:
+                        member_id: int | None = None,
+                        verdict: Verdict | None = None) -> tuple[list[CallAnalysis], int]:
         base = select(CallAnalysis).join(Member, Member.id == CallAnalysis.member_id).where(
             Member.family_id == family_id)
         if member_id is not None:
             base = base.where(CallAnalysis.member_id == member_id)
+        if verdict is not None:
+            base = base.where(CallAnalysis.verdict == verdict)
         total = self._session.scalar(select(func.count()).select_from(base.subquery())) or 0
         items = self._session.scalars(
             base.order_by(CallAnalysis.created_at.desc(), CallAnalysis.id.desc())

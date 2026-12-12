@@ -150,6 +150,15 @@ def test_list_get_and_pagination(auth_client, shield, family):
     assert filtered["total"] == 3
 
 
+def test_list_filters_by_verdict(auth_client, shield, family):
+    verdicts = [analyze(auth_client, family).json()["verdict"] for _ in range(2)]
+    for verdict in ("scam", "suspicious", "safe"):
+        page = auth_client.get(f"{API}/calls?verdict={verdict}", headers=family["headers"]).json()
+        assert page["total"] == verdicts.count(verdict)
+        assert all(c["verdict"] == verdict for c in page["items"])
+    assert auth_client.get(f"{API}/calls?verdict=maybe", headers=family["headers"]).status_code == 422
+
+
 def test_report_is_drafted_once(auth_client, shield, family):
     call_id = analyze(auth_client, family).json()["id"]
     first = auth_client.post(f"{API}/calls/{call_id}/report", headers=family["headers"])
