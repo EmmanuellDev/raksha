@@ -336,7 +336,7 @@ Work:
 3. Create the folder skeleton: `backend/`, `frontend/`, `ml/`, `docs/`, `scripts/probes/`.
 4. Probe environment: `scripts/probes/pyproject.toml`, managed with uv, with only httpx, python-dotenv and firebase-admin.
 5. `scripts/probes/.env.example` listing every key Phase 1 needs, with empty values: Gnani, Prune, Adaption, Firebase, Open-Meteo base URL and probe timeout.
-6. `scripts/probes/samples/README.md`, which says where the user puts two short test clips: `hindi_sample.wav` and `odia_sample.wav`, 10–20 seconds each, recorded by the team.
+6. `scripts/probes/samples/README.md`, which says where the user puts two short test clips: `hindi_sample.wav` and `english_sample.wav` (Gnani has no Odia), 10–20 seconds each, recorded by the team.
 7. Create the local databases `raksha_dev` and `raksha_test` in Postgres.
 8. Make the first local commit. Nothing is pushed.
 
@@ -349,7 +349,7 @@ Work:
   - Firebase: project on the Blaze plan with billing linked, Phone Auth enabled, test numbers added, service-account JSON downloaded.
   - Graphify.
 - Confirm each external API with a one-off read-only test call (`scripts/probe_*.py`):
-  - Gnani speech-to-text on a Hindi clip and an Odia clip.
+  - Gnani speech-to-text on a Hindi clip and an English clip.
   - Gnani text-to-speech in Odia and Hindi.
   - Prune chat completion.
   - Adaption auth and the dataset API.
@@ -372,8 +372,8 @@ Work:
 
 | Probe file | What it checks |
 |---|---|
-| `scripts/probes/probe_gnani_stt.py` | Transcribes `hindi_sample.wav` and `odia_sample.wav`. Prints the transcripts and the language detected. |
-| `scripts/probes/probe_gnani_tts.py` | Turns one Odia sentence and one Hindi sentence into speech. Saves `out_or.wav` and `out_hi.wav` for the user to listen to. |
+| `scripts/probes/probe_gnani_stt.py` | Transcribes `hindi_sample.wav` and `english_sample.wav`. Prints the transcripts and the language detected. |
+| `scripts/probes/probe_gnani_tts.py` | Turns one Hindi sentence and one English sentence into speech. Saves `out/tts_hi-IN.wav` and `out/tts_en-IN.wav` for the user to listen to. |
 | `scripts/probes/probe_prune.py` | Sends one chat completion through Prune to the configured model. Prints the reply and token usage. |
 | `scripts/probes/probe_adaption.py` | Checks authentication, lists the datasets and models available, and starts a tiny 5-row "Invent a Dataset" test job. |
 | `scripts/probes/probe_weather.py` | Gets the Open-Meteo forecast (wind, rain, temperature) for Puri and Balasore. |
@@ -391,6 +391,50 @@ Work:
   - Gnani Odia STT fails: Hindi/English input, Odia output only.
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
+
+**Phase 1 execution plan (status 12 Dec: probe tooling built and committed; Open-Meteo passes)**
+
+Part A, done by the user. Order these by how long they take to come through:
+1. **Adaption, first,** because dataset generation and training take the longest:
+   - Sign up through the HackOdisha referral link in the Discord #announcements Adaption post, so the $1,250 credits apply.
+   - Create an API key at https://adaptionlabs.ai/app/settings?tab=api_keys. It starts with `pt_live_`.
+2. **Gnani:**
+   - Sign up at https://www.gnani.ai/ (developer / Vachana console).
+   - Create an API key and claim the 5,000 HackOdisha credits.
+3. **Prune:**
+   - Sign up at https://app.withprune.com/signup (free, no card).
+   - Create a key under Connect → API Keys. It starts with `prune_`.
+   - **Add at least one provider key** (OpenAI, Anthropic or Gemini) under Connect → Providers. Prune forwards requests to your provider, so without one every call fails.
+4. **Firebase:**
+   - Create a project at https://console.firebase.google.com, then upgrade it to **Blaze** by linking billing.
+   - Authentication → Sign-in method → enable **Phone**.
+   - Add a test phone number with a fixed code.
+   - Project settings → Service accounts → **Generate new private key**, and save the file as `scripts/probes/firebase-sa.json`.
+   - Project settings → General → add a **Web app** and keep its config (apiKey, authDomain, projectId) for Phase 3.
+5. **Audio clips:**
+   - Record two clips of 10–20 seconds each (under 30 seconds) acting out a fake "bank KYC" scam call.
+   - Save them as `scripts/probes/samples/hindi_sample.wav` and `english_sample.wav`. M4A is fine too if you rename the file.
+6. **Fill in `.env`:**
+   - Paste every key into `scripts/probes/.env`, which is already created from the template.
+   - Also set `FIREBASE_PROJECT_ID`.
+   - **Never paste keys into chat.**
+7. **Quick sign-ups:**
+   - ArgosX at https://getargosx.com with team code `HACKODISHA-6`.
+   - Graphify (repo connection happens in Phase 2).
+   - Devfolio dashboard → **Add a project** → draft named "Raksha".
+
+Part B, done by Claude as soon as the user says the keys are in:
+1. `cd scripts/probes && uv run python run_all.py`
+2. **Fix any failures without guessing values**, checking against the docs:
+   - Prune: if `Authorization: Bearer` returns 401, switch to `X-Prune-Key`, and check the model id is one your provider supports.
+   - Gnani: check `language_code`, the model name and that the voice name matches the model's voice list.
+   - Adaption: check the estimate response and the credits shown. Also read the "Models" and "Download the model" doc pages to settle how to call a trained model.
+   - Firebase: check the service-account path and project id.
+3. The user listens to `out/tts_hi-IN.wav` and `out/tts_en-IN.wav` and approves a voice, or picks another one from Gnani's catalogue (`GNANI_TTS_VOICE`).
+4. Update `docs/phase1-probe-results.md` with the final status and latencies. Record the settled Prune auth header, the Gnani voice and the Adaption inference route in `plan.md`.
+5. Commit locally with no co-author trailer, and push only if the user asks. Then move to Phase 2.
+
+Phase 1 is done when every probe shows PASS, or each FAIL has a written decision, and the voice has been approved.
 
 ### Phase 2: Repo scaffold and core infrastructure (about 2 hours)
 - Create `~/Desktop/raksha` with `git init`, and add:
