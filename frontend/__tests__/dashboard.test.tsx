@@ -117,3 +117,13 @@ describe("Scam Shield", () => {
     await waitFor(() => expect(screen.getByText("4")).toBeInTheDocument());
   });
 });
+
+describe("Cover", () => {
+  it("starts a request with the chosen peril and keeps what was typed after it", async () => {
+    const { perilIcon, withPeril } = await import("@/components/cover/perils");
+    expect(withPeril("", "Cyclone")).toBe("Cyclone cover, ");
+    expect(withPeril("Heatwave cover, 10000, I earn 4000", "Cyclone")).toBe("Cyclone cover, 10000, I earn 4000");
+    expect(perilIcon("heavy_rain")).toBe("rain");
+    expect(perilIcon("flood")).toBe("shield");
+  });
+});

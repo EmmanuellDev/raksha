@@ -118,3 +118,60 @@
     .shield-mic, .shield-level, .shield-row, .shield-member { transition: none; }
   }
 }
+
+/* Cover: peril badges, quote facts, the status filter and the demo weather lab. */
+@layer components {
+  .quote-peril {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    color: var(--color-ember-300);
+    background: color-mix(in oklab, var(--color-ember-500) 16%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-ember-300) 30%, transparent);
+  }
+  .quote-card {
+    background: radial-gradient(80% 90% at 100% 0%, color-mix(in oklab, var(--color-ember-600) 22%, transparent), transparent 65%),
+      color-mix(in oklab, var(--color-ink-900) 80%, transparent);
+  }
+  .quote-refused { background: color-mix(in oklab, var(--color-ink-900) 80%, transparent); }
+  .quote-refused .quote-peril { color: var(--color-danger-500); background: color-mix(in oklab, var(--color-danger-500) 14%, transparent); }
+  .quote-fact {
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--color-text-100) 5%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 8%, transparent);
+  }
+
+  .cover-filter-on,
+  .cover-filter-on:hover { color: var(--color-ink-950); background: var(--color-ember-500); border-color: var(--color-ember-500); }
+
+  .demo-lab {
+    background: radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--color-info-500) 18%, transparent), transparent 65%),
+      color-mix(in oklab, var(--color-ink-900) 72%, transparent);
+  }
+  .demo-peril {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem 0.5rem;
+    border-radius: 1rem;
+    color: var(--color-text-300);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 10%, transparent);
+    transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  }
+  .demo-peril:hover { color: var(--color-text-100); }
+  .demo-peril-on,
+  .demo-peril-on:hover {
+    color: var(--color-info-500);
+    border-color: var(--color-info-500);
+    background: color-mix(in oklab, var(--color-info-500) 12%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo-peril { transition: none; }
+  }
+}
