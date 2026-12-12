@@ -255,3 +255,26 @@
     .family-preview, .family-row { transition: none; }
   }
 }
+
+/* Info page: topic links, term rows and notes. */
+@layer components {
+  .info-toc {
+    display: block;
+    padding: 0.4rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    color: var(--color-text-300);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 10%, transparent);
+    transition: color 160ms ease, border-color 160ms ease;
+  }
+  .info-toc:hover { color: var(--color-ember-300); border-color: var(--color-ember-300); }
+  @media (min-width: 80rem) { .info-toc { border-color: transparent; } }
+  .info-term { padding: 0.6rem 0.9rem; border-radius: 0.9rem; background: color-mix(in oklab, var(--color-text-100) 3%, transparent); }
+  .info-note {
+    padding: 0.8rem 1rem;
+    border-radius: 0.9rem;
+    border-left: 3px solid var(--color-ember-500);
+    background: color-mix(in oklab, var(--color-ember-500) 8%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) { .info-toc { transition: none; } }
+}

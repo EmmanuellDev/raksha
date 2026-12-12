@@ -20,7 +20,7 @@ from app.core.rate_limit import RateLimiter
 from app.middleware.request_id import RequestIdMiddleware
 from app.middleware.request_logging import RequestLoggingMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
-from app.routes import audio, auth, calls, families, health, members, policies, triggers, wallet
+from app.routes import audio, auth, calls, families, health, info, members, policies, triggers, wallet
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -46,6 +46,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestIdMiddleware)
     register_error_handlers(app)
     for router in (health.router, auth.router, families.router, members.router, calls.router, audio.router,
-                   policies.router, triggers.router, wallet.router):
+                   policies.router, triggers.router, wallet.router, info.router):
         app.include_router(router, prefix=API_PREFIX)
     return app
