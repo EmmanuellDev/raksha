@@ -55,6 +55,17 @@ class Settings(BaseSettings):
     SAFETY_SCORE_PER_SCAM: float = Field(gt=0)
     SAFETY_SCORE_MAX: float = Field(gt=0)
 
+    OPEN_METEO_BASE_URL: str = Field(pattern=r"^https?://")
+    PRICING_CONFIG_PATH: str = Field(min_length=1)
+    SAFETY_DISCOUNT_MAX_PCT: float = Field(ge=0, lt=100)
+    SAFETY_DISCOUNT_PCT_PER_POINT: float = Field(ge=0)
+    MAX_COVER_WEEKS_OF_INCOME: float = Field(gt=0)
+    MAX_PREMIUM_PCT_OF_INCOME: float = Field(gt=0, le=100)
+    IMMINENT_FORECAST_DAYS: int = Field(ge=1, le=16)  # Open-Meteo forecasts at most 16 days
+    POLICY_TERM_DAYS: int = Field(gt=0)
+    WALLET_TOPUP_MAX: int = Field(gt=0)
+    TRIGGER_SIMULATION_ENABLED: bool
+
     FIREBASE_PROJECT_ID: str = Field(min_length=1)
     FIREBASE_SERVICE_ACCOUNT_PATH: str = Field(min_length=1)
 

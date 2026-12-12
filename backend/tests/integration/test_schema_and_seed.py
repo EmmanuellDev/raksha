@@ -1,6 +1,7 @@
 from sqlalchemy import inspect, select
 
 from app.models import Family, Member, User
+from app.repositories.wallet_repository import WalletRepository
 from scripts.seed_demo import SeedSettings, seed
 
 TABLES = {"users", "refresh_tokens", "families", "members", "call_analyses", "scam_reports",
@@ -21,6 +22,7 @@ def test_seed_is_idempotent(db_session, settings):
     assert db_session.scalar(select(Family).where(Family.id == first.id)).district == "Puri"
     users = db_session.scalars(select(User).where(User.phone == seed_settings.SEED_DEMO_PHONE)).all()
     assert len(users) == 1 and users[0].family_id == first.id
+    assert WalletRepository(db_session).balance(first.id) == seed_settings.SEED_DEMO_WALLET_BALANCE  # topped up once
 
 
 def test_seeded_user_can_log_in(auth_client, db_session, settings):

@@ -1,0 +1,35 @@
+{
+  "_note": "Weather Cover and Scam-Loss Cover pricing. Bands 1 (low) to 5 (high) per district and peril; rates are weekly premium as % of coverage. Thresholds follow IMD definitions. Draft for review.",
+  "districts": {
+    "Puri":          {"lat": 19.81, "lon": 85.83},
+    "Balasore":      {"lat": 21.49, "lon": 86.93},
+    "Bhadrak":       {"lat": 21.06, "lon": 86.50},
+    "Kendrapara":    {"lat": 20.50, "lon": 86.42},
+    "Jagatsinghpur": {"lat": 20.26, "lon": 86.17},
+    "Ganjam":        {"lat": 19.39, "lon": 84.88},
+    "Cuttack":       {"lat": 20.46, "lon": 85.88},
+    "Khordha":       {"lat": 20.18, "lon": 85.62},
+    "Mayurbhanj":    {"lat": 21.94, "lon": 86.73},
+    "Kalahandi":     {"lat": 19.91, "lon": 83.17}
+  },
+  "bands": {
+    "Puri":          {"cyclone": 5, "heavy_rain": 3, "heatwave": 1},
+    "Balasore":      {"cyclone": 5, "heavy_rain": 4, "heatwave": 2},
+    "Bhadrak":       {"cyclone": 4, "heavy_rain": 4, "heatwave": 2},
+    "Kendrapara":    {"cyclone": 5, "heavy_rain": 4, "heatwave": 1},
+    "Jagatsinghpur": {"cyclone": 5, "heavy_rain": 4, "heatwave": 1},
+    "Ganjam":        {"cyclone": 5, "heavy_rain": 3, "heatwave": 2},
+    "Cuttack":       {"cyclone": 3, "heavy_rain": 3, "heatwave": 3},
+    "Khordha":       {"cyclone": 4, "heavy_rain": 3, "heatwave": 3},
+    "Mayurbhanj":    {"cyclone": 2, "heavy_rain": 3, "heatwave": 3},
+    "Kalahandi":     {"cyclone": 1, "heavy_rain": 2, "heatwave": 5}
+  },
+  "band_weekly_rate_pct": {"1": 0.2, "2": 0.4, "3": 0.7, "4": 1.0, "5": 1.5},
+  "exposed_occupation_keywords": ["fisher", "boat", "farm", "cultivat", "construction", "mason", "vendor", "labour", "laborer", "driver"],
+  "triggers": {
+    "cyclone":    {"field": "wind_speed_10m_max", "threshold": 62,    "unit": "km/h"},
+    "heavy_rain": {"field": "precipitation_sum",  "threshold": 115.6, "unit": "mm"},
+    "heatwave":   {"field": "temperature_2m_max", "threshold": 45,    "unit": "°C"}
+  },
+  "scam_loss": {"weekly_rate_pct": 0.5, "max_coverage": 25000}
+}

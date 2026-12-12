@@ -1,6 +1,7 @@
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Numeric, String, Text
+from sqlalchemy import DateTime, ForeignKey, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,3 +21,10 @@ class Policy(IdMixin, CreatedAtMixin, Base):
     trigger_threshold: Mapped[dict] = mapped_column(JSONB)
     status: Mapped[PolicyStatus] = mapped_column(pg_enum(PolicyStatus, "policy_status"), index=True)
     refusal_reason: Mapped[str | None] = mapped_column(Text)
+    district: Mapped[str] = mapped_column(String(80), index=True)
+    weekly_income: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    occupation: Mapped[str | None] = mapped_column(String(80))
+    quote_text: Mapped[str] = mapped_column(Text)
+    tts_audio_path: Mapped[str | None] = mapped_column(String(255))
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

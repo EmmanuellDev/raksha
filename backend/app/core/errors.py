@@ -26,6 +26,11 @@ class ErrorCode(StrEnum):
     AUTH_PROVIDER_ERROR = "AUTH_PROVIDER_ERROR"
     POLICY_INVALID_STATE = "POLICY_INVALID_STATE"
     INSUFFICIENT_WALLET_BALANCE = "INSUFFICIENT_WALLET_BALANCE"
+    QUOTE_DETAILS_MISSING = "QUOTE_DETAILS_MISSING"
+    QUOTE_INPUT_MISSING = "QUOTE_INPUT_MISSING"
+    WALLET_TOPUP_TOO_LARGE = "WALLET_TOPUP_TOO_LARGE"
+    TRIGGER_SIMULATION_DISABLED = "TRIGGER_SIMULATION_DISABLED"
+    TRIGGER_UNKNOWN_AREA = "TRIGGER_UNKNOWN_AREA"
     STT_PROVIDER_ERROR = "STT_PROVIDER_ERROR"
     TTS_PROVIDER_ERROR = "TTS_PROVIDER_ERROR"
     LLM_PROVIDER_ERROR = "LLM_PROVIDER_ERROR"
@@ -70,6 +75,12 @@ CATALOGUE: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.AUTH_PROVIDER_ERROR: ErrorSpec(502, "Phone verification service failed"),
     ErrorCode.POLICY_INVALID_STATE: ErrorSpec(409, "The policy cannot change from its current status"),
     ErrorCode.INSUFFICIENT_WALLET_BALANCE: ErrorSpec(409, "The wallet balance is too low for this premium"),
+    ErrorCode.QUOTE_DETAILS_MISSING: ErrorSpec(
+        422, "Please say what to insure against, the cover amount and your weekly income"),
+    ErrorCode.QUOTE_INPUT_MISSING: ErrorSpec(400, "Send either a voice recording or text, not both"),
+    ErrorCode.WALLET_TOPUP_TOO_LARGE: ErrorSpec(422, "This top-up is larger than allowed"),
+    ErrorCode.TRIGGER_SIMULATION_DISABLED: ErrorSpec(403, "Weather simulation is turned off"),
+    ErrorCode.TRIGGER_UNKNOWN_AREA: ErrorSpec(422, "This district or peril is not covered"),
     ErrorCode.STT_PROVIDER_ERROR: ErrorSpec(502, "Speech recognition failed"),
     ErrorCode.TTS_PROVIDER_ERROR: ErrorSpec(502, "Voice generation failed"),
     ErrorCode.LLM_PROVIDER_ERROR: ErrorSpec(502, "The AI gateway failed"),
