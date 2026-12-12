@@ -22,6 +22,7 @@ coverage/
 # Data / generated
 audio_storage/
 scripts/probes/samples/*.wav
+scripts/probes/samples/*.m4a
 scripts/probes/samples/*.mp3
 scripts/probes/out/
 ml/data/
