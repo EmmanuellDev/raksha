@@ -327,7 +327,7 @@ The hour ranges are approximate times on Sat 12 Dec to Sun 13 Dec.
 ### Phase 0: Prerequisites before Phase 1 (about 15 minutes, done by Claude)
 Local tools checked on 12 Dec:
 - **Installed:** Python 3.12.13, Node 24, pnpm 10, uv 0.10, git, gh (logged in as EmmanuellDev), psql 18.
-- **Local Postgres is running** on port 5432, so dev and tests use it directly.
+- **Local database:** Homebrew PostgreSQL 16 on **port 5435** (user `emman`, local login without a password). Databases `raksha_dev` and `raksha_test` were created on 12 Dec. The PostgreSQL 18 server on port 5432 is not used. Dev URL: `postgresql+psycopg://emman@localhost:5435/raksha_dev`, set in `.env`.
 - **The Docker daemon is not running.** `docker-compose.yml` is kept only for deployment and reproducibility, not needed locally.
 
 Work:
@@ -336,7 +336,7 @@ Work:
 3. Create the folder skeleton: `backend/`, `frontend/`, `ml/`, `docs/`, `scripts/probes/`.
 4. Probe environment: `scripts/probes/pyproject.toml`, managed with uv, with only httpx, python-dotenv and firebase-admin.
 5. `scripts/probes/.env.example` listing every key Phase 1 needs, with empty values: Gnani, Prune, Adaption, Firebase, Open-Meteo base URL and probe timeout.
-6. `scripts/probes/samples/README.md`, which says where the user puts two short test clips: `hindi_sample.wav` and `odia_sample.wav`, 10–20 seconds each, recorded by the team.
+6. `scripts/probes/samples/README.md`, which says where the user puts two short test clips: `hindi_sample.wav` and `english_sample.wav` (Gnani has no Odia), 10–20 seconds each, recorded by the team.
 7. Create the local databases `raksha_dev` and `raksha_test` in Postgres.
 8. Make the first local commit. Nothing is pushed.
 
@@ -349,7 +349,7 @@ Work:
   - Firebase: project on the Blaze plan with billing linked, Phone Auth enabled, test numbers added, service-account JSON downloaded.
   - Graphify.
 - Confirm each external API with a one-off read-only test call (`scripts/probe_*.py`):
-  - Gnani speech-to-text on a Hindi clip and an Odia clip.
+  - Gnani speech-to-text on a Hindi clip and an English clip.
   - Gnani text-to-speech in Odia and Hindi.
   - Prune chat completion.
   - Adaption auth and the dataset API.
@@ -372,8 +372,8 @@ Work:
 
 | Probe file | What it checks |
 |---|---|
-| `scripts/probes/probe_gnani_stt.py` | Transcribes `hindi_sample.wav` and `odia_sample.wav`. Prints the transcripts and the language detected. |
-| `scripts/probes/probe_gnani_tts.py` | Turns one Odia sentence and one Hindi sentence into speech. Saves `out_or.wav` and `out_hi.wav` for the user to listen to. |
+| `scripts/probes/probe_gnani_stt.py` | Transcribes `hindi_sample.wav` and `english_sample.wav`. Prints the transcripts and the language detected. |
+| `scripts/probes/probe_gnani_tts.py` | Turns one Hindi sentence and one English sentence into speech. Saves `out/tts_hi-IN.wav` and `out/tts_en-IN.wav` for the user to listen to. |
 | `scripts/probes/probe_prune.py` | Sends one chat completion through Prune to the configured model. Prints the reply and token usage. |
 | `scripts/probes/probe_adaption.py` | Checks authentication, lists the datasets and models available, and starts a tiny 5-row "Invent a Dataset" test job. |
 | `scripts/probes/probe_weather.py` | Gets the Open-Meteo forecast (wind, rain, temperature) for Puri and Balasore. |
@@ -391,6 +391,52 @@ Work:
   - Gnani Odia STT fails: Hindi/English input, Odia output only.
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
+
+**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
+
+**Phase 1 execution plan**
+
+Part A, done by the user. Order these by how long they take to come through:
+1. **Adaption, first,** because dataset generation and training take the longest:
+   - Sign up through the HackOdisha referral link in the Discord #announcements Adaption post, so the $1,250 credits apply.
+   - Create an API key at https://adaptionlabs.ai/app/settings?tab=api_keys. It starts with `pt_live_`.
+2. **Gnani:**
+   - Sign up at https://www.gnani.ai/ (developer / Vachana console).
+   - Create an API key and claim the 5,000 HackOdisha credits.
+3. **Prune:**
+   - Sign up at https://app.withprune.com/signup (free, no card).
+   - Create a key under Connect → API Keys. It starts with `prune_`.
+   - **Add at least one provider key** (OpenAI, Anthropic or Gemini) under Connect → Providers. Prune forwards requests to your provider, so without one every call fails.
+4. **Firebase:**
+   - Create a project at https://console.firebase.google.com, then upgrade it to **Blaze** by linking billing.
+   - Authentication → Sign-in method → enable **Phone**.
+   - Add a test phone number with a fixed code.
+   - Project settings → Service accounts → **Generate new private key**, and save the file as `scripts/probes/firebase-sa.json`.
+   - Project settings → General → add a **Web app** and keep its config (apiKey, authDomain, projectId) for Phase 3.
+5. **Audio clips:**
+   - Record two clips of 10–20 seconds each (under 30 seconds) acting out a fake "bank KYC" scam call.
+   - Save them as `scripts/probes/samples/hindi_sample.wav` and `english_sample.wav`. M4A is fine too if you rename the file.
+6. **Fill in `.env`:**
+   - Paste every key into `scripts/probes/.env`, which is already created from the template.
+   - Also set `FIREBASE_PROJECT_ID`.
+   - **Never paste keys into chat.**
+7. **Quick sign-ups:**
+   - ArgosX at https://getargosx.com with team code `HACKODISHA-6`.
+   - Graphify (repo connection happens in Phase 2).
+   - Devfolio dashboard → **Add a project** → draft named "Raksha".
+
+Part B, done by Claude as soon as the user says the keys are in:
+1. `cd scripts/probes && uv run python run_all.py`
+2. **Fix any failures without guessing values**, checking against the docs:
+   - Prune: if `Authorization: Bearer` returns 401, switch to `X-Prune-Key`, and check the model id is one your provider supports.
+   - Gnani: check `language_code`, the model name and that the voice name matches the model's voice list.
+   - Adaption: check the estimate response and the credits shown. Also read the "Models" and "Download the model" doc pages to settle how to call a trained model.
+   - Firebase: check the service-account path and project id.
+3. The user listens to `out/tts_hi-IN.wav` and `out/tts_en-IN.wav` and approves a voice, or picks another one from Gnani's catalogue (`GNANI_TTS_VOICE`).
+4. Update `docs/phase1-probe-results.md` with the final status and latencies. Record the settled Prune auth header, the Gnani voice and the Adaption inference route in `plan.md`.
+5. Commit locally with no co-author trailer, and push only if the user asks. Then move to Phase 2.
+
+Phase 1 is done when every probe shows PASS, or each FAIL has a written decision, and the voice has been approved.
 
 ### Phase 2: Repo scaffold and core infrastructure (about 2 hours)
 - Create `~/Desktop/raksha` with `git init`, and add:
@@ -422,6 +468,35 @@ Work:
   - `scripts/check_file_length.py`
   - Connect Graphify to the repo.
 - Tests: config validation, the error handler mapping each code to its HTTP status, pagination maths, the health endpoint.
+
+**Phase 2 execution plan (written 12 Dec, after Phase 1 closed; Phase 1 commits ec18aac and 405176b, no co-author trailer)**
+
+Decisions:
+- Backend is a uv project in `backend/` (Python 3.12): fastapi, uvicorn, sqlalchemy 2, psycopg[binary] 3, alembic, pydantic-settings, structlog, httpx; dev: pytest, pytest-asyncio, ruff. Sync SQLAlchemy sessions (simpler, enough for a 36h build).
+- Frontend: `pnpm create next-app` in `frontend/` (App Router, TS, Tailwind, ESLint, no src dir), plus zustand, vitest, @testing-library/react, jsdom.
+- Tests run against the real `raksha_test` Postgres on port 5435 (no SQLite stand-in, so no fallback). Each test runs in a rolled-back transaction.
+- `backend/.env` (gitignored) and `backend/.env.test`, both with every key; `.env.example` committed. Provider keys copied from `scripts/probes/.env` by the user or by Claude with a script that never prints them.
+- The models include all 10 tables now so migration 0001 is final; services come in later phases.
+
+Steps (Claude):
+1. Backend skeleton + `pyproject.toml`, `uv sync`.
+2. `core/`: config (all keys required), logging (structlog JSON, secret redaction), errors (full catalogue), error_handlers (AppError, validation → VALIDATION_ERROR 422, anything else → RAKSHA_INTERNAL_ERROR 500), pagination (`PageParams`, `Page[T]`), database (engine, `get_db`).
+3. Middleware: request_id (`X-Request-ID` in/out), request_logging (route, status, latency).
+4. `routes/health.py` → `controllers/health_controller.py` → `services/health_service.py` → `repositories/health_repository.py` (`SELECT 1`). `main.py` app factory with CORS from env.
+5. `models/` for the 10 tables (+ `base.py`, enums), Alembic init, autogenerate `0001_initial.py`, `alembic upgrade head` on raksha_dev and raksha_test.
+6. `scripts/seed_demo.py` skeleton (one demo family + 2 members, idempotent by name).
+7. Tests: config fails on a missing key; each AppError code → its HTTP status and body shape; unknown exception → 500 RAKSHA_INTERNAL_ERROR with request_id; pagination maths (total_pages, page_size cap, page < 1 → 422); `/health` 200 with DB ok; migration creates all 10 tables.
+8. Frontend: create-next-app, `lib/config.ts` (throws on missing `NEXT_PUBLIC_*`), `lib/apiClient.ts` (`cache: 'no-store'`, parses `{error:{code,message,request_id}}` into `ApiError`), `lib/errorMessages.ts` (every code + general fallback message for unknown codes — the catalogue's RAKSHA_INTERNAL_ERROR text, not a fallback implementation), `types/api.ts` (`Page<T>`, `ApiErrorBody`), Vitest tests for apiClient and config.
+9. `scripts/check_file_length.py` (fails on any tracked source file > 400 lines), `docker-compose.yml` (Postgres 16, for deploy), root `README.md` skeleton.
+10. Run: `uv run pytest`, `uv run ruff check`, `pnpm test`, `pnpm build`, `pnpm lint`, file-length check. Commit locally, no co-author trailer.
+
+User asks in Phase 2:
+- Connect Graphify to the GitHub repo (after Claude pushes, only with your OK).
+- Nothing else; Firebase web config is asked for in Phase 3.
+
+**Phase 2 result (12 Dec): done.** Backend 63 tests, frontend 9 tests, ruff, eslint, tsc, build and the file-length check all pass; health works end to end (frontend → API on port 8010 → Postgres). Added error codes DATABASE_UNAVAILABLE (503), ROUTE_NOT_FOUND (404), METHOD_NOT_ALLOWED (405). Config holds only the keys used so far; each later phase adds its own keys as required settings. Port 8000 is used by another app locally, so the API runs on 8010.
+
+Done when: all of step 10 is green, `GET /api/v1/health` returns 200 locally, and the frontend shows a placeholder page calling health.
 
 ### Phase 3: Authentication (about 2 hours)
 - Backend:
