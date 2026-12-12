@@ -469,6 +469,33 @@ Phase 1 is done when every probe shows PASS, or each FAIL has a written decision
   - Connect Graphify to the repo.
 - Tests: config validation, the error handler mapping each code to its HTTP status, pagination maths, the health endpoint.
 
+**Phase 2 execution plan (written 12 Dec, after Phase 1 closed)**
+
+Decisions:
+- Backend is a uv project in `backend/` (Python 3.12): fastapi, uvicorn, sqlalchemy 2, psycopg[binary] 3, alembic, pydantic-settings, structlog, httpx; dev: pytest, pytest-asyncio, ruff. Sync SQLAlchemy sessions (simpler, enough for a 36h build).
+- Frontend: `pnpm create next-app` in `frontend/` (App Router, TS, Tailwind, ESLint, no src dir), plus zustand, vitest, @testing-library/react, jsdom.
+- Tests run against the real `raksha_test` Postgres on port 5435 (no SQLite stand-in, so no fallback). Each test runs in a rolled-back transaction.
+- `backend/.env` (gitignored) and `backend/.env.test`, both with every key; `.env.example` committed. Provider keys copied from `scripts/probes/.env` by the user or by Claude with a script that never prints them.
+- The models include all 10 tables now so migration 0001 is final; services come in later phases.
+
+Steps (Claude):
+1. Backend skeleton + `pyproject.toml`, `uv sync`.
+2. `core/`: config (all keys required), logging (structlog JSON, secret redaction), errors (full catalogue), error_handlers (AppError, validation → VALIDATION_ERROR 422, anything else → RAKSHA_INTERNAL_ERROR 500), pagination (`PageParams`, `Page[T]`), database (engine, `get_db`).
+3. Middleware: request_id (`X-Request-ID` in/out), request_logging (route, status, latency).
+4. `routes/health.py` → `controllers/health_controller.py` → `services/health_service.py` → `repositories/health_repository.py` (`SELECT 1`). `main.py` app factory with CORS from env.
+5. `models/` for the 10 tables (+ `base.py`, enums), Alembic init, autogenerate `0001_initial.py`, `alembic upgrade head` on raksha_dev and raksha_test.
+6. `scripts/seed_demo.py` skeleton (one demo family + 2 members, idempotent by name).
+7. Tests: config fails on a missing key; each AppError code → its HTTP status and body shape; unknown exception → 500 RAKSHA_INTERNAL_ERROR with request_id; pagination maths (total_pages, page_size cap, page < 1 → 422); `/health` 200 with DB ok; migration creates all 10 tables.
+8. Frontend: create-next-app, `lib/config.ts` (throws on missing `NEXT_PUBLIC_*`), `lib/apiClient.ts` (`cache: 'no-store'`, parses `{error:{code,message,request_id}}` into `ApiError`), `lib/errorMessages.ts` (every code + general fallback message for unknown codes — the catalogue's RAKSHA_INTERNAL_ERROR text, not a fallback implementation), `types/api.ts` (`Page<T>`, `ApiErrorBody`), Vitest tests for apiClient and config.
+9. `scripts/check_file_length.py` (fails on any tracked source file > 400 lines), `docker-compose.yml` (Postgres 16, for deploy), root `README.md` skeleton.
+10. Run: `uv run pytest`, `uv run ruff check`, `pnpm test`, `pnpm build`, `pnpm lint`, file-length check. Commit locally, no co-author trailer.
+
+User asks in Phase 2:
+- Connect Graphify to the GitHub repo (after Claude pushes, only with your OK).
+- Nothing else; Firebase web config is asked for in Phase 3.
+
+Done when: all of step 10 is green, `GET /api/v1/health` returns 200 locally, and the frontend shows a placeholder page calling health.
+
 ### Phase 3: Authentication (about 2 hours)
 - Backend:
   - `firebase_client`
