@@ -1,20 +1,21 @@
-# Phase 1 — API probe results
+# Phase 1 probe results (12 Dec 2026)
 
-Run: `cd scripts/probes && uv run python run_all.py`
-
-| Provider | Endpoint verified from docs | Status (12 Dec) | Notes |
+| Provider | Endpoint | Status | Latency |
 |---|---|---|---|
-| Open-Meteo | `GET https://api.open-meteo.com/v1/forecast` | ✅ PASS | Puri & Balasore forecasts OK (~0.8 s) |
-| Prune | `POST https://api.withprune.com/v1/chat/completions` (Bearer) | ⏳ needs key | OpenAI-compatible; we send `X-Prune-Cache: off` (no-cache rule) |
-| Gnani STT | `POST https://api.vachana.ai/stt/v3` (`X-API-Key-ID`) | ⏳ needs key + samples | Max 30 s audio; **no Odia** |
-| Gnani TTS | `POST https://api.vachana.ai/api/v1/tts/inference` | ⏳ needs key | Returns raw WAV bytes; Odia not listed |
-| Adaption | `GET /datasets`, `POST /datasets/invent` (estimate) at `https://api.prod.adaptionlabs.ai/api/v1` | ⏳ needs key | Estimate mode spends no credits |
-| Firebase Admin | service-account + `auth.list_users` | ⏳ needs project | Phone sign-in itself tested in Phase 3 |
+| Open-Meteo | GET /v1/forecast (Puri, Balasore) | PASS | ~770 ms |
+| Prune | POST /v1/chat/completions, Bearer auth, X-Prune-Cache: off | PASS | ~960 ms |
+| Gnani STT | POST /stt/v3, prisma-v3.0, hi-IN,en-IN | PASS (hi + en) | ~460–580 ms |
+| Gnani TTS | POST /api/v1/tts/inference, timbre-v3.0, Shivani | PASS (hi + en) | ~750 ms |
+| Adaption | GET /datasets, POST /datasets/invent (estimate) | PASS, 1500 credits | 1.3 s / 6.7 s |
+| Firebase Admin | auth.list_users | PASS | ~830 ms |
 
-## Decisions
-- **Odia:** voice in/out in Hindi + English (Gnani has no Odia); Odia shown as translated on-screen text. See plan.md → Phase 1.
-- **Prune caching disabled** per request to respect the no-cache rule.
+## Settled decisions
+- **Prune:** `Authorization: Bearer` works. Provider is Gemini, `PRUNE_MODEL=gemini-2.5-flash`. For Gemini models Prune returns the **Gemini-native** body (`candidates[].content.parts[].text`, `usageMetadata`), not the OpenAI `choices` shape, and Prune's router served `gemini-3.5-flash-lite`. `prune_client` must parse the Gemini shape.
+- **Gnani STT:** Hindi clip transcribed with code-mixing kept ("SBI bank", "KYC") — ideal for scam keywords. English misheard "SBI" as "SBE"; the LLM step tolerates this.
+- **Gnani TTS voice:** Shivani — pending user approval of `scripts/probes/out/tts_*.wav`.
+- **Odia:** on-screen text only (see plan.md).
+- Sample clips were synthesised with macOS `say` (voices Lekha / Rishi), 16 kHz mono WAV.
 
-## Open questions (resolve when keys arrive)
-- Prune auth header: docs show both `Authorization: Bearer` and `X-Prune-Key` — probe tries Bearer first.
-- Adaption: how to call an AutoScientist-trained model for inference (docs pages not yet confirmed).
+## Open
+- How to call an Adaption-trained model (settled in Phase 4).
+- Firebase test phone number not yet added (needed in Phase 3).

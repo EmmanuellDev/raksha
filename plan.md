@@ -392,7 +392,9 @@ Work:
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
 
-**Phase 1 execution plan (status 12 Dec: probe tooling built and committed; Open-Meteo passes)**
+**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (pending approval). Details in `docs/phase1-probe-results.md`.
+
+**Phase 1 execution plan**
 
 Part A, done by the user. Order these by how long they take to come through:
 1. **Adaption, first,** because dataset generation and training take the longest:

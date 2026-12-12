@@ -22,9 +22,13 @@ def main() -> bool:
         hint = " (try header X-Prune-Key if 401)" if resp.status_code == 401 else ""
         return report("prune", False, t["ms"], f"HTTP {resp.status_code}{hint}: {resp.text[:300]}")
     body = resp.json()
-    reply = body["choices"][0]["message"]["content"]
-    detail = (f"reply={reply!r} provider={resp.headers.get('X-Prune-Provider')} "
-              f"usage={body.get('usage')}")
+    if "choices" in body:  # OpenAI shape
+        reply, usage = body["choices"][0]["message"]["content"], body.get("usage")
+    else:  # Gemini-native shape (Prune passes it through for Gemini models)
+        reply = "".join(p.get("text", "") for p in body["candidates"][0]["content"]["parts"])
+        usage = body.get("usageMetadata")
+    detail = (f"reply={reply!r} model={body.get('model') or body.get('modelVersion')} "
+              f"usage={usage}")
     return report("prune", "RAKSHA_OK" in reply, t["ms"], detail)
 
 
