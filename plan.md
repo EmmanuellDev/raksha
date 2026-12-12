@@ -494,6 +494,8 @@ User asks in Phase 2:
 - Connect Graphify to the GitHub repo (after Claude pushes, only with your OK).
 - Nothing else; Firebase web config is asked for in Phase 3.
 
+**Phase 2 result (12 Dec): done.** Backend 63 tests, frontend 9 tests, ruff, eslint, tsc, build and the file-length check all pass; health works end to end (frontend → API on port 8010 → Postgres). Added error codes DATABASE_UNAVAILABLE (503), ROUTE_NOT_FOUND (404), METHOD_NOT_ALLOWED (405). Config holds only the keys used so far; each later phase adds its own keys as required settings. Port 8000 is used by another app locally, so the API runs on 8010.
+
 Done when: all of step 10 is green, `GET /api/v1/health` returns 200 locally, and the frontend shows a placeholder page calling health.
 
 ### Phase 3: Authentication (about 2 hours)
