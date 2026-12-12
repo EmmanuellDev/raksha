@@ -12,7 +12,7 @@ Tracks: Open, Gnani, Adaption, Prune, ArgosX, Graphify. Full plan: [plan.md](pla
 ```
 Next.js (frontend/) ──REST──▶ FastAPI (backend/)
   routes → controllers → services → repositories → Postgres
-                           └── clients/ (Gnani, Prune, Adaption, Open-Meteo)
+                           └── clients/ (Gnani, Prune, Adaption, WeatherAPI.com)
 ```
 
 ## Run locally

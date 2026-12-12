@@ -18,7 +18,7 @@ VALID = {"DATABASE_URL": "postgresql+psycopg://u@h/db", "LOG_LEVEL": "INFO",
          "AUDIO_RETENTION_DAYS": "7", "AUDIO_MAX_SECONDS": "600", "STT_CHUNK_SECONDS": "28",
          "FFMPEG_PATH": "ffmpeg",
          "SCAM_THRESHOLD": "0.6", "SUSPICIOUS_THRESHOLD": "0.3", "SAFETY_SCORE_PER_SCAM": "5",
-         "SAFETY_SCORE_MAX": "100", "OPEN_METEO_BASE_URL": "http://weather.test",
+         "SAFETY_SCORE_MAX": "100", "WEATHERAPI_BASE_URL": "http://weather.test", "WEATHERAPI_KEY": "k",
          "PRICING_CONFIG_PATH": "config/pricing.json", "SAFETY_DISCOUNT_MAX_PCT": "20",
          "SAFETY_DISCOUNT_PCT_PER_POINT": "0.2", "MAX_COVER_WEEKS_OF_INCOME": "4", "MAX_PREMIUM_PCT_OF_INCOME": "5",
          "IMMINENT_FORECAST_DAYS": "3", "POLICY_TERM_DAYS": "7", "WALLET_TOPUP_MAX": "5000",
@@ -93,3 +93,8 @@ def test_database_url_always_names_the_psycopg_driver(given, monkeypatch):
     for key, value in {**VALID, "DATABASE_URL": given}.items():
         monkeypatch.setenv(key, value)
     assert Settings(_env_file=None).DATABASE_URL == "postgresql+psycopg://u:p@h:5432/db"
+
+
+def test_forecast_days_within_the_free_weather_plan(monkeypatch):
+    with pytest.raises(ValidationError):
+        _build(monkeypatch, {**VALID, "IMMINENT_FORECAST_DAYS": "4"})

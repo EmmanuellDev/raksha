@@ -10,6 +10,7 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   "auth/code-expired": "That code has expired. Please request a new one.",
   "auth/captcha-check-failed": "We couldn't confirm you're human. Please try again.",
   "auth/operation-not-allowed": "SMS verification isn't available for this number's country yet.",
+  "auth/billing-not-enabled": "We can't send text codes yet. Use the demo number shared with you, or try again later.",
 };
 
 export function describeError(err: unknown): string {

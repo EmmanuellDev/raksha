@@ -16,5 +16,5 @@ def simulate(body: SimulateIn, ctx: Ctx, user: CurrentUser, gnani: Gnani, weathe
 
 @router.post("/evaluate", response_model=EvaluateOut)
 def evaluate(ctx: Ctx, user: CurrentUser, gnani: Gnani, weather: Weather) -> EvaluateOut:
-    """Checks today's Open-Meteo reading for every district and peril with active cover. Safe to repeat."""
+    """Checks today's WeatherAPI.com reading for every district and peril with active cover. Safe to repeat."""
     return policies_controller.evaluate(ctx, gnani, weather)

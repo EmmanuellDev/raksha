@@ -1,4 +1,4 @@
-"""Weather triggers: a simulated event (demo, behind TRIGGER_SIMULATION_ENABLED) or today's Open-Meteo reading for
+"""Weather triggers: a simulated event (demo, behind TRIGGER_SIMULATION_ENABLED) or today's WeatherAPI.com reading for
 each district and peril with active cover. An event that meets the threshold pays the matching policies."""
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -54,7 +54,7 @@ class TriggerService:
                 continue
             trigger, place = self.pricing.trigger(peril), self.pricing.config.districts[district]
             today = self.weather.daily_forecast(place.lat, place.lon, [trigger.field], days=1)[0]
-            results.append(self._apply(district, peril, TriggerSource.OPEN_METEO, today.values[trigger.field]))
+            results.append(self._apply(district, peril, TriggerSource.WEATHERAPI, today.values[trigger.field]))
         return results
 
     def _apply(self, district: str, peril: str, source: TriggerSource, value: float | None) -> TriggerResult:

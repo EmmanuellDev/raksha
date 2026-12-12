@@ -13,7 +13,13 @@ function firebaseApp(config: FirebaseWebConfig): FirebaseApp {
 
 export async function sendOtp(config: FirebaseWebConfig, phoneE164: string, containerId: string): Promise<ConfirmOtp> {
   const auth = getAuth(firebaseApp(config));
-  const verifier = new RecaptchaVerifier(auth, containerId, { size: "invisible" });
+  // reCAPTCHA refuses to render twice into one element, even after clear(), so each attempt gets a fresh child:
+  // without this, a retry after a failed send fails with "reCAPTCHA has already been rendered in this element".
+  const container = document.getElementById(containerId);
+  if (!container) throw new Error(`reCAPTCHA container #${containerId} is not on the page`);
+  const slot = document.createElement("div");
+  container.appendChild(slot);
+  const verifier = new RecaptchaVerifier(auth, slot, { size: "invisible" });
   try {
     const confirmation = await signInWithPhoneNumber(auth, phoneE164, verifier);
     return async (code: string) => {
@@ -22,5 +28,6 @@ export async function sendOtp(config: FirebaseWebConfig, phoneE164: string, cont
     };
   } finally {
     verifier.clear();
+    slot.remove();
   }
 }
