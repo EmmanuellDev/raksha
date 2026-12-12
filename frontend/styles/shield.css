@@ -175,3 +175,47 @@
     .demo-peril { transition: none; }
   }
 }
+
+/* Wallet: a dusk balance card with slow waves, the big amount field and in/out transaction badges. */
+@layer components {
+  .wallet-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 15rem;
+    border-radius: 1.5rem;
+    background: linear-gradient(135deg, var(--color-dusk-teal-500), var(--color-haze-400) 55%, var(--color-ember-600));
+    box-shadow: 0 30px 60px -30px color-mix(in oklab, var(--color-ember-600) 80%, transparent);
+  }
+  .wallet-waves {
+    position: absolute;
+    inset: auto -50% -30% -50%;
+    height: 70%;
+    background:
+      radial-gradient(60% 50% at 30% 100%, color-mix(in oklab, var(--color-ink-950) 35%, transparent), transparent 70%),
+      radial-gradient(50% 45% at 75% 100%, color-mix(in oklab, var(--color-ember-300) 35%, transparent), transparent 70%);
+    animation: wallet-drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes wallet-drift {
+    from { transform: translateX(-6%); }
+    to { transform: translateX(6%); }
+  }
+  .wallet-amount {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 1.25rem;
+    background: color-mix(in oklab, var(--color-ink-950) 55%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 10%, transparent);
+    transition: border-color 180ms ease;
+  }
+  .wallet-amount:focus-within { border-color: var(--color-ember-500); }
+  .wallet-tx { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 9999px; }
+  .wallet-tx-in { color: var(--color-safe-500); background: color-mix(in oklab, var(--color-safe-500) 16%, transparent); }
+  .wallet-tx-out { color: var(--color-ember-300); background: color-mix(in oklab, var(--color-ember-500) 16%, transparent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wallet-waves { animation: none; }
+    .wallet-amount { transition: none; }
+  }
+}

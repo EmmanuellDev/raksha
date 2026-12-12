@@ -38,6 +38,7 @@ describe("WalletScreen", () => {
     renderWith(<WalletScreen />, api);
     expect(await screen.findByText("−₹167")).toBeInTheDocument();
     expect(await screen.findByText("+₹10,000")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Balance" })).toHaveTextContent("₹1,000");
   });
 });
 
