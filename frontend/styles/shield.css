@@ -268,7 +268,9 @@
     transition: color 160ms ease, border-color 160ms ease;
   }
   .info-toc:hover { color: var(--color-ember-300); border-color: var(--color-ember-300); }
-  @media (min-width: 80rem) { .info-toc { border-color: transparent; } }
+  @media (min-width: 64rem) { .info-toc { border-color: transparent; } }
+  /* Pinned just under the sticky top bar (its height is measured into --topbar-h by the shell). */
+  .info-toc-rail { top: calc(var(--topbar-h, 7rem) + 2rem); }
   .info-term { padding: 0.6rem 0.9rem; border-radius: 0.9rem; background: color-mix(in oklab, var(--color-text-100) 3%, transparent); }
   .info-note {
     padding: 0.8rem 1rem;

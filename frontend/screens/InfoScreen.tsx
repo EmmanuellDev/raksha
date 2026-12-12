@@ -38,9 +38,9 @@ export function InfoScreen() {
   if (!rules || !family) return <p className="text-text-500">Loading…</p>;
   const props = { rules, family, recordMaxSeconds };
   return (
-    <div className="grid gap-6 xl:grid-cols-[13rem_1fr]">
-      <nav aria-label="Topics" className="dash-in xl:sticky xl:top-6 xl:self-start">
-        <ul className="flex flex-wrap gap-2 xl:flex-col xl:gap-1">
+    <div className="grid gap-6 lg:grid-cols-[12rem_1fr]">
+      <nav aria-label="Topics" className="dash-in info-toc-rail lg:sticky lg:self-start">
+        <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
           {TOPICS.map((t) => (
             <li key={t.id}>
               <a href={`#${t.id}`} className="info-toc">{t.label}</a>

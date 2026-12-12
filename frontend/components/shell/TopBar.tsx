@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Icon } from "@/components/shell/icons";
 import { titleFor } from "@/components/shell/nav";
@@ -22,10 +22,23 @@ const noSubscribe = () => () => undefined;
 export function TopBar({ family, onLogout }: { family: FamilyWithWallet | null; onLogout: () => void }) {
   // The hour is only known in the browser; the server renders a neutral greeting.
   const greeting = useSyncExternalStore(noSubscribe, () => greetingFor(new Date().getHours()), () => "Namaskar");
+  const bar = useRef<HTMLElement>(null);
+  // Publishes the bar's height as --topbar-h so things pinned below it (e.g. the Info topics) sit just under it.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty("--topbar-h", `${el.offsetHeight}px`));
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--topbar-h");
+    };
+  }, []);
   const today = useSyncExternalStore(noSubscribe,
     () => new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }), () => "");
   return (
-    <header className="dash-glass dash-in flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4" style={{ "--i": 0 } as React.CSSProperties}>
+    <header ref={bar} data-topbar className="dash-glass dash-in dash-topbar sticky top-4 z-20 flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4" style={{ "--i": 0 } as React.CSSProperties}>
       <div>
         <p className="text-sm text-text-300">
           {greeting}, <span className="font-semibold text-text-100">{family?.name ?? "family"}</span>

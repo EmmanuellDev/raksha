@@ -26,6 +26,8 @@
   backdrop-filter: blur(18px) saturate(1.2);
 }
 .dash-card { border-radius: 1.5rem; }
+/* The top bar stays pinned while the page scrolls under it, so it needs a more solid glass. */
+.dash-topbar { background: color-mix(in oklab, var(--color-ink-900) 88%, transparent); }
 
 /* The headline tile wears the dusk, like the welcome panel. */
 .dash-featured {
