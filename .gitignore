@@ -1,0 +1,30 @@
+# Secrets & config
+.env
+.env.*
+!.env.example
+*-sa.json
+*service-account*.json
+firebase-*.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+
+# Data / generated
+audio_storage/
+scripts/probes/samples/*.wav
+scripts/probes/samples/*.mp3
+scripts/probes/out/
+ml/data/
+
+# OS
+.DS_Store
