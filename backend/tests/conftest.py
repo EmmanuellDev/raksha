@@ -3,6 +3,7 @@ import math
 import struct
 import wave
 from collections.abc import Iterator
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from app.clients.firebase_client import VerifiedPhone, get_firebase_client
 from app.clients.gnani_client import SttResult, get_gnani_client
 from app.clients.prune_client import get_prune_client
 from app.clients.risk_model_client import get_risk_model_client
+from app.clients.weather_client import DailyReading, get_weather_client
 from app.core.config import Settings, load_settings
 from app.core.database import get_db
 from app.core.errors import AppError, ErrorCode
@@ -71,9 +73,9 @@ def auth_client(app, client) -> TestClient:
 
 
 def register_body(phone: str = "+919000000001", uid: str = "uid-1", pin: str = "1234",
-                  family_name: str = "Behera family") -> dict:
+                  family_name: str = "Behera family", district: str = "Puri", language: str = "or") -> dict:
     return {"firebase_id_token": f"ok:{phone}:{uid}", "name": "Sabitri", "pin": pin,
-            "family": {"name": family_name, "district": "Puri", "preferred_language": "or"}}
+            "family": {"name": family_name, "district": district, "preferred_language": language}}
 
 
 @pytest.fixture
@@ -137,12 +139,15 @@ class FakePrune:
             "explanation": "Yeh ek digital arrest fraud call hai.", "spoken_warning": "Saavdhan, yeh fraud hai."}
         self.complaint_reply = {"complaint": "I received a fraud call claiming to be from the CBI."}
         self.check_reply = {"demands": [{"quote": "Abhi 50,000 rupaye transfer karo", "kind": "money"}]}
+        self.quote_reply: dict = {"policy_type": "weather", "peril": "cyclone", "coverage_amount": 10000,
+                                  "weekly_income": 4000}
 
     def complete_json(self, system: str, user: str, operation: str) -> dict:
         self.calls.append((operation, user))
         if self.error:
             raise AppError(self.error)
-        replies = {"explain": self.explain_reply, "check": self.check_reply, "complaint": self.complaint_reply}
+        replies = {"explain": self.explain_reply, "check": self.check_reply, "complaint": self.complaint_reply,
+                   "quote_extract": self.quote_reply}
         return dict(replies[operation])
 
 
@@ -159,9 +164,27 @@ class FakeRiskModel:
                           latency_ms=1)
 
 
+class FakeWeather:
+    """Calm weather by default; set `values` (field -> reading) to make a day stormy, or `error` to fail."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, float] = {}
+        self.error: ErrorCode | None = None
+        self.calls: list[tuple[float, float, list[str], int]] = []
+
+    def daily_forecast(self, lat: float, lon: float, fields: list[str], days: int) -> list[DailyReading]:
+        self.calls.append((lat, lon, fields, days))
+        if self.error:
+            raise AppError(self.error)
+        today = date.today()
+        return [DailyReading(day=today + timedelta(days=i), values={f: self.values.get(f, 1.0) for f in fields})
+                for i in range(days)]
+
+
 class ShieldFakes:
     def __init__(self) -> None:
         self.gnani, self.prune, self.risk = FakeGnani(), FakePrune(), FakeRiskModel()
+        self.weather = FakeWeather()
 
 
 @pytest.fixture
@@ -170,4 +193,14 @@ def shield(app, auth_client) -> ShieldFakes:
     app.dependency_overrides[get_gnani_client] = lambda: fakes.gnani
     app.dependency_overrides[get_prune_client] = lambda: fakes.prune
     app.dependency_overrides[get_risk_model_client] = lambda: fakes.risk
+    app.dependency_overrides[get_weather_client] = lambda: fakes.weather
     return fakes
+
+
+PRICING_MONTH = 4  # April: Puri cyclone 0.45% x season 3.1 = 1.395% a week (x1.2 for a fisherman = 1.674%)
+
+
+@pytest.fixture(autouse=True)
+def fixed_pricing_month(monkeypatch):
+    """Quotes are priced for the current month; tests pin it so expected premiums never drift."""
+    monkeypatch.setattr("app.services.quote_service.current_month", lambda: PRICING_MONTH)

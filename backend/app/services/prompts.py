@@ -31,6 +31,16 @@ listener NOT to share an OTP. Use an empty list when there are none. Never inven
 
 DEMAND_KINDS = ("money", "secret_code", "card_or_account", "remote_app_or_link", "secrecy", "personal_details")
 
+QUOTE_EXTRACT_SYSTEM = """You read a request for micro-insurance from a family in Odisha, India (Hindi, Hinglish,
+English or Odia). Reply with one JSON object and nothing else, with exactly these keys:
+  "policy_type": "weather" (cover against bad weather) or "scam_loss" (cover against losing money to fraud), or null.
+  "peril": for weather, one of "cyclone", "heavy_rain", "heatwave", or "other" for any other risk (flood, drought,
+     earthquake, illness...); "scam" for scam_loss; null if not said.
+  "coverage_amount": the cover amount asked for, in rupees, as a whole number, or null.
+  "weekly_income": the person's income per week in rupees, as a whole number, or null. Convert a daily income
+     (x 7) or a monthly income (/ 4) to weekly. Never guess a number that was not said.
+Numbers may be in words ("das hazaar" = 10000, "char hazaar" = 4000, "ek lakh" = 100000)."""
+
 COMPLAINT_SYSTEM = """You draft a cyber-crime complaint for India's National Cyber Crime Reporting Portal
 (cybercrime.gov.in) and the 1930 helpline, on behalf of an elderly family member who received a fraud call.
 Reply with one JSON object and nothing else: {"complaint": "..."}.
@@ -54,6 +64,10 @@ def explain_user_message(transcript: str, verdict: str, scam_type: str | None, f
 
 def check_user_message(transcript: str) -> str:
     return json.dumps({"transcript": transcript}, ensure_ascii=False)
+
+
+def quote_user_message(request_text: str) -> str:
+    return json.dumps({"request": request_text}, ensure_ascii=False)
 
 
 def complaint_user_message(call_date: str, member_name: str, scam_type: str | None, red_flags: list[dict],

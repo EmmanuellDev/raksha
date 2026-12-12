@@ -15,6 +15,8 @@ from app.models import CallAnalysis, User
 from app.repositories.call_analysis_repository import CallAnalysisRepository
 from app.repositories.family_repository import FamilyRepository
 from app.repositories.member_repository import MemberRepository
+from app.repositories.payout_repository import PayoutRepository
+from app.repositories.policy_repository import PolicyRepository
 from app.repositories.scam_report_repository import ScamReportRepository
 from app.schemas.call import CallOut, CallSummary, ReportOut
 from app.services.audio_storage_service import AudioStorageService
@@ -90,9 +92,22 @@ def report(call_id: int, user: User, session: Session, prune: PruneClient) -> Re
 
 
 def audio_path(file_id: str, user: User, session: Session, settings: Settings) -> Path:
-    """A file is served only to the family that owns the call it belongs to."""
-    call = CallAnalysisRepository(session).find_by_audio(file_id)
-    if call is None:
-        raise AppError(ErrorCode.AUDIO_NOT_FOUND)
-    _members(session).get_owned(user, call.member_id)
+    """A file is served only to the family that owns the call, quote or payout it belongs to."""
+    _members(session).get_owned(user, _audio_owner(file_id, session))
     return storage(settings).path_for(file_id)
+
+
+def _audio_owner(file_id: str, session: Session) -> int:
+    """The member id behind a stored audio file."""
+    call = CallAnalysisRepository(session).find_by_audio(file_id)
+    if call is not None:
+        return call.member_id
+    policies = PolicyRepository(session)
+    policy = policies.find_by_audio(file_id)
+    if policy is not None:
+        return policy.member_id
+    payout = PayoutRepository(session).find_by_audio(file_id)
+    paid_policy = policies.get(payout.policy_id) if payout is not None else None
+    if paid_policy is None:
+        raise AppError(ErrorCode.AUDIO_NOT_FOUND)
+    return paid_policy.member_id

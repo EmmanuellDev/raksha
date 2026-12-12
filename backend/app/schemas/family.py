@@ -21,3 +21,7 @@ class FamilyOut(BaseModel):
     preferred_language: str
     safety_score: float
     created_at: datetime
+
+
+class FamilyWithWalletOut(FamilyOut):
+    wallet_balance: float
