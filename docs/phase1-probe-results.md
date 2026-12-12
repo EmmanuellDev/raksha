@@ -12,10 +12,10 @@
 ## Settled decisions
 - **Prune:** `Authorization: Bearer` works. Provider is Gemini, `PRUNE_MODEL=gemini-2.5-flash`. For Gemini models Prune returns the **Gemini-native** body (`candidates[].content.parts[].text`, `usageMetadata`), not the OpenAI `choices` shape, and Prune's router served `gemini-3.5-flash-lite`. `prune_client` must parse the Gemini shape.
 - **Gnani STT:** Hindi clip transcribed with code-mixing kept ("SBI bank", "KYC") — ideal for scam keywords. English misheard "SBI" as "SBE"; the LLM step tolerates this.
-- **Gnani TTS voice:** Shivani — pending user approval of `scripts/probes/out/tts_*.wav`.
+- **Gnani TTS voice:** Shivani — approved by the user on 12 Dec.
 - **Odia:** on-screen text only (see plan.md).
 - Sample clips were synthesised with macOS `say` (voices Lekha / Rishi), 16 kHz mono WAV.
 
 ## Open
 - How to call an Adaption-trained model (settled in Phase 4).
-- Firebase test phone number not yet added (needed in Phase 3).
+- Firebase test phone number added: +91 99999 99999, code 123456 (Phase 3 tests).

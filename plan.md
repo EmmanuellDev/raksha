@@ -392,7 +392,7 @@ Work:
   - Adaption is slow to give access: keep going with Phases 2 and 3, since Phase 4 runs in parallel.
   - Firebase billing isn't linked yet: Phase 3 can start, but the signup test waits for billing.
 
-**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (pending approval). Details in `docs/phase1-probe-results.md`.
+**Phase 1 result (12 Dec): all 6 probes PASS.** Prune: Bearer auth, Gemini provider (`PRUNE_MODEL=gemini-2.5-flash`), returns Gemini-native response shape, so `prune_client` parses `candidates[].content.parts`. Gnani voice: Shivani (approved). Firebase test number +91 99999 99999 / 123456 added. Firebase project is on Spark (10 real SMS/day), enough for the demo. Details in `docs/phase1-probe-results.md`.
 
 **Phase 1 execution plan**
 
