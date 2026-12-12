@@ -38,7 +38,11 @@ export function TopBar({ family, onLogout }: { family: FamilyWithWallet | null; 
   const today = useSyncExternalStore(noSubscribe,
     () => new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }), () => "");
   return (
-    <header ref={bar} data-topbar className="dash-glass dash-in dash-topbar sticky top-4 z-20 flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4" style={{ "--i": 0 } as React.CSSProperties}>
+    // The wrapper pins the bar and paints the same dusk wash behind it (clipped to the wrapper), so the page
+    // scrolling up disappears under the strip above the bar instead of showing through the gap.
+    <div className="dash-topbar-wrap sticky top-0 z-20 -mt-4 pt-4">
+      <div aria-hidden className="dash-topbar-backdrop"><div className="dash-wash" /></div>
+    <header ref={bar} data-topbar className="dash-glass dash-in dash-topbar relative flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4" style={{ "--i": 0 } as React.CSSProperties}>
       <div>
         <p className="text-sm text-text-300">
           {greeting}, <span className="font-semibold text-text-100">{family?.name ?? "family"}</span>
@@ -59,6 +63,7 @@ export function TopBar({ family, onLogout }: { family: FamilyWithWallet | null; 
         <button type="button" onClick={onLogout} className="dash-pill lg:hidden" aria-label="Log out"><Icon name="logout" className="h-4 w-4" /></button>
       </div>
     </header>
+    </div>
   );
 }
 
