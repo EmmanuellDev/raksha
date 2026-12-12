@@ -34,7 +34,7 @@ def test_analyze_scam_call_end_to_end(auth_client, shield, family):
     assert call["explanation"] and call["language"] == "hi-IN"
     assert shield.gnani.tts_languages == ["hi-IN"]  # Odia family: Odia text, Hindi voice
     explain = dict(shield.prune.calls)["explain"]
-    assert '"family_language": "Odia (in Odia script)"' in explain and '"verdict": "scam"' in explain
+    assert '"family_language": "the Odia language (ଓଡ଼ିଆ) in Odia script' in explain and '"verdict": "scam"' in explain
     assert [op for op, _ in shield.prune.calls] == ["check", "explain"]
     for key in ("audio_file", "warning_audio_file"):
         audio = auth_client.get(f"{API}/audio/{call[key]}", headers=family["headers"])

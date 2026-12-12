@@ -16,8 +16,10 @@ from app.core.database import build_engine, build_session_factory
 from app.core.error_handlers import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.pricing_config import load_pricing_config
+from app.core.rate_limit import RateLimiter
 from app.middleware.request_id import RequestIdMiddleware
 from app.middleware.request_logging import RequestLoggingMiddleware
+from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.routes import audio, auth, calls, families, health, members, policies, triggers, wallet
 
 
@@ -35,7 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ffmpeg_client = FfmpegClient(settings.FFMPEG_PATH)
     app.state.weather_client = WeatherClient(settings)
     app.state.pricing_config = load_pricing_config(settings.PRICING_CONFIG_PATH)
+    app.state.rate_limiter = RateLimiter(settings.RATE_LIMIT_WINDOW_SECONDS)
 
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.HSTS_ENABLED)
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])

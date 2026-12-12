@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode]
     PAGE_SIZE_DEFAULT: int = Field(gt=0)
     PAGE_SIZE_MAX: int = Field(gt=0)
+    HSTS_ENABLED: bool  # only behind HTTPS (deployment); false locally
+    RATE_LIMIT_WINDOW_SECONDS: int = Field(gt=0)
+    RATE_LIMIT_AUTH_PER_WINDOW: int = Field(gt=0)  # login / register / refresh, per client IP and route
+    RATE_LIMIT_EXPENSIVE_PER_WINDOW: int = Field(gt=0)  # calls that spend Gnani / Prune credits, per user and route
+    QUOTE_TEXT_MAX_CHARS: int = Field(gt=0)
 
     JWT_SECRET: str = Field(min_length=32)
     JWT_ALGORITHM: Literal["HS256"]
