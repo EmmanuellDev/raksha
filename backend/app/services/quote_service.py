@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from app.clients.ffmpeg_client import FfmpegClient, wav_seconds
 from app.clients.prune_client import PruneClient
-from app.clients.weather_client import WeatherClient
+from app.clients.weather_client import TIMEZONE, WeatherClient
 from app.core.errors import AppError, ErrorCode
 from app.core.logging import get_logger
 from app.models import Family, Member, Policy, User
@@ -22,6 +23,11 @@ from app.services.pricing_service import SCAM_PERIL, Price, PricingService
 from app.services.voice_service import VoiceService
 
 log = get_logger("quote")
+
+
+def current_month() -> int:
+    """Month in Odisha now: weekly cover is priced for the season it starts in."""
+    return datetime.now(ZoneInfo(TIMEZONE)).month
 _REQUIRED = ("policy_type", "peril", "coverage_amount", "weekly_income")
 
 
@@ -109,7 +115,7 @@ class QuoteService:
         price: Price | None = None
         if refusal is None:
             price = self.pricing.price(request.policy_type, district, peril, member.occupation, request.coverage,
-                                       request.weekly_income, family.safety_score)
+                                       request.weekly_income, family.safety_score, current_month())
             refusal = price.refusal
         trigger = None
         if request.policy_type == PolicyType.WEATHER and refusal is None:

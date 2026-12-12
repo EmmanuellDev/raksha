@@ -195,3 +195,12 @@ def shield(app, auth_client) -> ShieldFakes:
     app.dependency_overrides[get_risk_model_client] = lambda: fakes.risk
     app.dependency_overrides[get_weather_client] = lambda: fakes.weather
     return fakes
+
+
+PRICING_MONTH = 4  # April: Puri cyclone 0.45% x season 3.1 = 1.395% a week (x1.2 for a fisherman = 1.674%)
+
+
+@pytest.fixture(autouse=True)
+def fixed_pricing_month(monkeypatch):
+    """Quotes are priced for the current month; tests pin it so expected premiums never drift."""
+    monkeypatch.setattr("app.services.quote_service.current_month", lambda: PRICING_MONTH)

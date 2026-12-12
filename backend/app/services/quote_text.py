@@ -13,7 +13,7 @@ PERILS = {
 }
 MEASURES = {
     "wind_speed_10m_max": {"or": "ପବନର ବେଗ", "hi": "हवा की रफ़्तार", "en": "wind speed"},
-    "wind_gusts_10m_max": {"or": "ପବନର ବେଗ", "hi": "हवा की रफ़्तार", "en": "wind speed"},
+    "wind_gusts_10m_max": {"or": "ଦମକା ପବନର ବେଗ", "hi": "हवा के झोंकों की रफ़्तार", "en": "wind gust speed"},
     "precipitation_sum": {"or": "ଦିନର ବର୍ଷା", "hi": "एक दिन की बारिश", "en": "daily rainfall"},
     "temperature_2m_max": {"or": "ତାପମାତ୍ରା", "hi": "तापमान", "en": "temperature"},
 }

@@ -11,7 +11,6 @@ _RUPEE = Decimal("1")
 
 @dataclass(frozen=True)
 class Price:
-    band: int | None
     rate_pct: Decimal
     discount_pct: Decimal
     premium: Decimal
@@ -47,22 +46,24 @@ class PricingService:
     def discount_pct(self, safety_score: Decimal) -> Decimal:
         return min(self._discount_max, Decimal(safety_score) * self._discount_per_point).quantize(Decimal("0.01"))
 
-    def band(self, district: str, peril: str, occupation: str | None) -> int:
-        band = self.config.bands[district][peril]
+    def weekly_rate_pct(self, district: str, peril: str, occupation: str | None, month: int) -> Decimal:
+        """Base rate x the season factor for the month the cover starts, x the exposure factor for outdoor and
+        sea-going work; never below the floor."""
+        rate = Decimal(str(self.config.base_weekly_rate_pct[district][peril]))
+        rate *= Decimal(str(self.config.season_factor[peril][month - 1]))
         job = (occupation or "").lower()
         if any(keyword in job for keyword in self.config.exposed_occupation_keywords):
-            band += 1
-        return min(band, len(self.config.band_weekly_rate_pct))
+            rate *= Decimal(str(self.config.exposed_occupation_factor))
+        return max(Decimal(str(self.config.min_weekly_rate_pct)), rate).quantize(Decimal("0.001"))
 
     def price(self, policy_type: PolicyType, district: str, peril: str, occupation: str | None, coverage: Decimal,
-              weekly_income: Decimal, safety_score: Decimal) -> Price:
+              weekly_income: Decimal, safety_score: Decimal, month: int) -> Price:
         """Area must already be served (see area_refusal). Refuses over-insured, then unaffordable cover."""
         if policy_type == PolicyType.SCAM_LOSS:
-            band, rate = None, Decimal(str(self.config.scam_loss.weekly_rate_pct))
+            rate = Decimal(str(self.config.scam_loss.weekly_rate_pct))
             max_coverage = min(Decimal(self.config.scam_loss.max_coverage), weekly_income * self._max_cover_weeks)
         else:
-            band = self.band(district, peril, occupation)
-            rate = Decimal(str(self.config.band_weekly_rate_pct[str(band)]))
+            rate = self.weekly_rate_pct(district, peril, occupation, month)
             max_coverage = weekly_income * self._max_cover_weeks
         discount = self.discount_pct(safety_score)
         premium = _rupees(coverage * rate / 100 * (1 - discount / 100))
@@ -71,5 +72,5 @@ class PricingService:
             refusal = RefusalReason.OVER_INSURED
         elif premium > weekly_income * self._max_premium_pct / 100:
             refusal = RefusalReason.UNAFFORDABLE
-        return Price(band=band, rate_pct=rate, discount_pct=discount, premium=premium,
+        return Price(rate_pct=rate, discount_pct=discount, premium=premium,
                      max_coverage=_rupees(max_coverage), refusal=refusal)

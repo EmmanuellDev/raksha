@@ -1,5 +1,5 @@
 {
-  "_note": "Weather Cover and Scam-Loss Cover pricing. Bands 1 (low) to 5 (high) per district and peril; rates are weekly premium as % of coverage. Thresholds follow IMD definitions. Draft for review.",
+  "_note": "Weather Cover and Scam-Loss Cover pricing, derived from 26 years of Open-Meteo archive data (scripts/pricing_backtest.py, results in pricing_backtest.json). Weekly premium % of cover = base_weekly_rate_pct x season_factor[month] (x exposed_occupation_factor), never below min_weekly_rate_pct. Base rates pay claims at a 65% loss ratio. Triggers are calibrated so the archive pays for Phailin, Titli, Fani, Amphan and Yaas. Kalahandi is paused (REGION_NOT_SERVED) until its archive history is backtested.",
   "districts": {
     "Puri":          {"lat": 19.81, "lon": 85.83},
     "Balasore":      {"lat": 21.49, "lon": 86.93},
@@ -9,27 +9,31 @@
     "Ganjam":        {"lat": 19.39, "lon": 84.88},
     "Cuttack":       {"lat": 20.46, "lon": 85.88},
     "Khordha":       {"lat": 20.18, "lon": 85.62},
-    "Mayurbhanj":    {"lat": 21.94, "lon": 86.73},
-    "Kalahandi":     {"lat": 19.91, "lon": 83.17}
+    "Mayurbhanj":    {"lat": 21.94, "lon": 86.73}
   },
-  "bands": {
-    "Puri":          {"cyclone": 5, "heavy_rain": 3, "heatwave": 1},
-    "Balasore":      {"cyclone": 5, "heavy_rain": 4, "heatwave": 2},
-    "Bhadrak":       {"cyclone": 4, "heavy_rain": 4, "heatwave": 2},
-    "Kendrapara":    {"cyclone": 5, "heavy_rain": 4, "heatwave": 1},
-    "Jagatsinghpur": {"cyclone": 5, "heavy_rain": 4, "heatwave": 1},
-    "Ganjam":        {"cyclone": 5, "heavy_rain": 3, "heatwave": 2},
-    "Cuttack":       {"cyclone": 3, "heavy_rain": 3, "heatwave": 3},
-    "Khordha":       {"cyclone": 4, "heavy_rain": 3, "heatwave": 3},
-    "Mayurbhanj":    {"cyclone": 2, "heavy_rain": 3, "heatwave": 3},
-    "Kalahandi":     {"cyclone": 1, "heavy_rain": 2, "heatwave": 5}
+  "base_weekly_rate_pct": {
+    "Puri":          {"cyclone": 0.45, "heavy_rain": 0.91, "heatwave": 0.11},
+    "Balasore":      {"cyclone": 0.57, "heavy_rain": 1.70, "heatwave": 0.34},
+    "Bhadrak":       {"cyclone": 0.34, "heavy_rain": 0.91, "heatwave": 1.93},
+    "Kendrapara":    {"cyclone": 0.79, "heavy_rain": 0.68, "heatwave": 0.57},
+    "Jagatsinghpur": {"cyclone": 0.34, "heavy_rain": 1.36, "heatwave": 0.45},
+    "Ganjam":        {"cyclone": 0.34, "heavy_rain": 1.47, "heatwave": 0.11},
+    "Cuttack":       {"cyclone": 0.34, "heavy_rain": 0.91, "heatwave": 1.93},
+    "Khordha":       {"cyclone": 0.34, "heavy_rain": 0.91, "heatwave": 0.91},
+    "Mayurbhanj":    {"cyclone": 0.45, "heavy_rain": 1.02, "heatwave": 4.31}
   },
-  "band_weekly_rate_pct": {"1": 0.2, "2": 0.4, "3": 0.7, "4": 1.0, "5": 1.5},
+  "season_factor": {
+    "cyclone":    [0.0, 0.0, 0.0, 3.1, 5.1, 0.0, 0.0, 0.0, 0.0, 3.1, 0.7, 0.0],
+    "heavy_rain": [0.0, 0.0, 0.0, 0.8, 1.0, 2.5, 3.3, 2.2, 0.7, 0.4, 0.6, 0.5],
+    "heatwave":   [0.0, 0.0, 1.0, 4.1, 3.8, 3.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  },
+  "min_weekly_rate_pct": 0.1,
   "exposed_occupation_keywords": ["fisher", "boat", "farm", "cultivat", "construction", "mason", "vendor", "labour", "laborer", "driver"],
+  "exposed_occupation_factor": 1.2,
   "triggers": {
-    "cyclone":    {"field": "wind_speed_10m_max", "threshold": 62,    "unit": "km/h"},
+    "cyclone":    {"field": "wind_gusts_10m_max", "threshold": 85,    "unit": "km/h"},
     "heavy_rain": {"field": "precipitation_sum",  "threshold": 115.6, "unit": "mm"},
-    "heatwave":   {"field": "temperature_2m_max", "threshold": 45,    "unit": "°C"}
+    "heatwave":   {"field": "temperature_2m_max", "threshold": 42,    "unit": "°C"}
   },
   "scam_loss": {"weekly_rate_pct": 0.5, "max_coverage": 25000}
 }

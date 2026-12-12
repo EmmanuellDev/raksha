@@ -20,49 +20,52 @@ def pricing(max_discount: float = 20) -> PricingService:
 
 
 def price(district="Puri", peril="cyclone", occupation=None, coverage=10000, income=4000, score=0,
-          policy_type=PolicyType.WEATHER):
+          policy_type=PolicyType.WEATHER, month=4):
     return pricing().price(policy_type, district, peril, occupation, Decimal(coverage), Decimal(income),
-                           Decimal(score))
+                           Decimal(score), month)
 
 
-def test_band_rate_and_premium():
+@pytest.mark.parametrize("district, peril, occupation, month, rate", [
+    ("Puri", "cyclone", None, 4, "1.395"),            # 0.45 x 3.1
+    ("Puri", "cyclone", "Fisherman", 4, "1.674"),     # x 1.2 exposure
+    ("Puri", "cyclone", None, 12, "0.100"),           # no cyclones in December: the floor
+    ("Balasore", "heavy_rain", None, 7, "5.610"),     # 1.70 x 3.3 in the monsoon
+    ("Mayurbhanj", "heatwave", "farm labourer", 4, "21.205"),  # 4.31 x 4.1 x 1.2: priced, then refused
+])
+def test_weekly_rate_is_base_times_season_times_exposure(district, peril, occupation, month, rate):
+    assert pricing().weekly_rate_pct(district, peril, occupation, month) == Decimal(rate)
+
+
+def test_premium_from_rate():
     result = price()
-    assert result.band == 5 and result.rate_pct == Decimal("1.5") and result.premium == 150 and result.refusal is None
+    assert result.rate_pct == Decimal("1.395") and result.premium == 140 and result.refusal is None  # 139.5 rounds up
 
 
-@pytest.mark.parametrize("occupation, band", [(None, 3), ("Fisherman", 4), ("shop owner", 3), ("farm labourer", 4)])
-def test_exposed_occupation_moves_band_up(occupation, band):
-    assert pricing().band("Cuttack", "cyclone", occupation) == band
-
-
-def test_band_bump_is_capped():
-    assert pricing().band("Puri", "cyclone", "fisherman") == 5
-
-
-@pytest.mark.parametrize("score, discount, premium", [(0, 0, 150), (50, 10, 135), (100, 20, 120), (500, 20, 120)])
+@pytest.mark.parametrize("score, discount, premium", [(0, 0, 140), (50, 10, 126), (100, 20, 112), (500, 20, 112)])
 def test_safety_discount_applied_and_capped(score, discount, premium):
     result = price(score=score)
     assert result.discount_pct == discount and result.premium == premium
 
 
-def test_premium_rounds_half_up_and_never_below_one_rupee():
-    assert price(district="Kalahandi", coverage=1250, income=4000).premium == 3  # 1250 x 0.2% = 2.5
-    assert price(district="Kalahandi", coverage=10, income=4000).premium == 1
+def test_premium_never_below_one_rupee():
+    assert price(coverage=500, month=12).premium == 1  # 500 x 0.1% = 0.5
 
 
 def test_refusals():
-    assert price(coverage=16001).refusal == RefusalReason.OVER_INSURED
-    assert price(district="Kalahandi", coverage=16000, income=4000).refusal is None  # band 1: 32 a week
-    assert price(coverage=10000, income=2900).refusal == RefusalReason.UNAFFORDABLE  # 150 > 5% of 2900
+    assert price(coverage=16001, month=12).refusal == RefusalReason.OVER_INSURED
+    assert price(coverage=16000, month=12).refusal is None  # 16 a week off-season
+    assert price(coverage=10000, income=2700).refusal == RefusalReason.UNAFFORDABLE  # 140 > 5% of 2700
+    assert price(district="Mayurbhanj", peril="heatwave", month=4).refusal == RefusalReason.UNAFFORDABLE
     service = pricing()
     assert service.area_refusal(PolicyType.WEATHER, "Delhi", "cyclone") == RefusalReason.REGION_NOT_SERVED
     assert service.area_refusal(PolicyType.WEATHER, "Puri", "flood") == RefusalReason.PERIL_NOT_COVERED
     assert service.area_refusal(PolicyType.SCAM_LOSS, "Delhi", "scam") is None
 
 
-def test_scam_loss_rule():
-    result = price(peril="scam", policy_type=PolicyType.SCAM_LOSS, coverage=8000, income=4000, score=50)
-    assert result.band is None and result.premium == 36  # 8000 x 0.5% x 0.9
+def test_scam_loss_rule_ignores_season():
+    may = price(peril="scam", policy_type=PolicyType.SCAM_LOSS, coverage=8000, income=4000, score=50, month=5)
+    december = price(peril="scam", policy_type=PolicyType.SCAM_LOSS, coverage=8000, income=4000, score=50, month=12)
+    assert may.premium == december.premium == 36  # 8000 x 0.5% x 0.9
     capped = price(peril="scam", policy_type=PolicyType.SCAM_LOSS, coverage=30000, income=20000)
     assert capped.refusal == RefusalReason.OVER_INSURED and capped.max_coverage == 25000
 
@@ -74,10 +77,11 @@ def _config(**changes) -> dict:
 
 
 @pytest.mark.parametrize("changes", [
-    {"bands": {}},
-    {"band_weekly_rate_pct": {"1": 0.2, "2": 0.4, "3": 0.3, "4": 1.0, "5": 1.5}},
-    {"band_weekly_rate_pct": {"1": 0.2}},
+    {"base_weekly_rate_pct": {}},
+    {"season_factor": {"cyclone": [1.0] * 12}},
+    {"season_factor": {"cyclone": [1.0] * 11, "heavy_rain": [1.0] * 12, "heatwave": [1.0] * 12}},
     {"exposed_occupation_keywords": ["Fisher"]},
+    {"exposed_occupation_factor": 0.5},
     {"triggers": {"cyclone": {"field": "snow_depth", "threshold": 1, "unit": "cm"}}},
 ])
 def test_bad_pricing_table_is_rejected(changes):
@@ -85,9 +89,9 @@ def test_bad_pricing_table_is_rejected(changes):
         PricingConfig.model_validate(_config(**changes))
 
 
-def test_band_out_of_range_rejected():
+def test_negative_rate_rejected():
     data = _config()
-    data["bands"]["Puri"]["cyclone"] = 6
+    data["base_weekly_rate_pct"]["Puri"]["cyclone"] = -1
     with pytest.raises(ValidationError):
         PricingConfig.model_validate(data)
 
@@ -115,8 +119,8 @@ def test_scam_loss_request_forces_scam_peril():
 @pytest.mark.parametrize("language, needle", [("or", "ବାତ୍ୟା"), ("hi", "चक्रवात"), ("en", "cyclone")])
 def test_quote_wording_carries_exact_numbers(language, needle):
     message = quote_text.quote(language, "cyclone", 10000, 135, 10.0, 7,
-                               {"field": "wind_speed_10m_max", "threshold": 62.0, "unit": "km/h"}, "Puri")
-    assert needle in message.text and "₹135" in message.text and "10%" in message.text and "62" in message.text
+                               {"field": "wind_gusts_10m_max", "threshold": 85.0, "unit": "km/h"}, "Puri")
+    assert needle in message.text and "₹135" in message.text and "10%" in message.text and "85" in message.text
     assert "₹" not in message.spoken and "135" in message.spoken  # spoken amounts read as words for rupees
 
 
