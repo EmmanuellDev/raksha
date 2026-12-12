@@ -633,6 +633,16 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
 - Docs: `docs/media-kit.md`.
 - Tests (Vitest): the API client's error mapping, `Paginator`, `ScrollPanel`, `VerdictCard` states, auth forms.
 
+- **Result (12 Dec):**
+  - **Pages:** Home (safety score, wallet, active cover, latest calls and payouts), Scam Shield (record or upload → verdict, red flags, explanation and spoken warning, complaint draft; history and `/shield/[id]`), Cover (type or speak → quote or refusal → pay from the wallet; policy list with a status filter; a demo panel that calls `/triggers/simulate` and hides itself when simulation is off), Wallet (top-up, transactions, payouts with their spoken notice), Family (members list and add-member; signup creates no member, and every check and quote needs one), and the public `/media-kit`.
+  - **Plumbing:** `apiClient.postForm` (multipart) and `getBlob` (audio fetched with the Bearer token and played from an object URL); a `ServicesProvider` so screens are testable with a fake client; `familyStore` (family, wallet balance, members) and `uiStore` toasts; `usePaged` + `PagedList` for every list. Browser recordings are encoded as **16 kHz mono WAV** in the browser (`lib/wav.ts`), because Chrome's `MediaRecorder` only makes WebM, which the backend refuses.
+  - **Theme:** fonts via `next/font/google` (Silkscreen pixel display, Inter, Noto Sans Oriya and Devanagari); `tokens.css` uses `@theme static` so every token exists; logo, grain and a dune curve; `docs/media-kit.md` with screenshots. Tailwind v4 keeps the theme in CSS, so there is no `tailwind.config.ts`.
+  - **New env keys** (frontend `.env.local`): `NEXT_PUBLIC_RECORD_MAX_SECONDS`, `NEXT_PUBLIC_PAGE_SIZE`.
+  - **Tests:** 68 frontend tests pass (32 new: form and blob requests, WAV header and resampling, Paginator, ScrollPanel, paged lists, verdict, red-flag and quote cards, the Cover flow, wallet top-up, toasts, and a no-raw-hex check). `tsc`, ESLint and `next build` clean; the file-length check passes.
+  - **Live in Chrome** (a test family, real Gnani, Prune, Open-Meteo and the risk model): added a fisherman; top-up over the cap refused with the backend message, ₹1,000 added; text request "10000 heavy rain cover…" → ₹55 a week, Odia text and Hindi audio; paid; simulated heavy rain → ₹10,000 paid and the policy shows paid; wallet ₹10,945 with the payout notice playing; the digital-arrest role-play call → SCAM, safety score 0 → 5, red flags, warning audio, complaint draft. No console errors.
+  - **Fixed along the way:** red-flag reasons came back in Urdu script for an Odia family and the complaint called every member "elderly" (prompt rules tightened in `prompts.py`; re-run gave Odia reasons); the backend test suite could exhaust Postgres connections (each test's engine is now disposed); the open quote card now refreshes after a payout; "SUSPICIOUS" sizes to its card.
+  - **Not yet tried:** a live browser microphone recording (it needs the microphone permission prompt clicked by a person); the WAV encoder is unit-tested.
+
 ### Phase 8: Integration, deploy, security and demo data (about 3 hours; Sat night)
 - Full end-to-end run with real providers.
 - Fix integration bugs.

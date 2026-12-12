@@ -1,29 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Noto_Sans_Oriya, Silkscreen } from "next/font/google";
+
+import { ErrorToast } from "@/components/ErrorToast";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const pixel = Silkscreen({ variable: "--font-pixel", weight: ["400", "700"], subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const oriya = Noto_Sans_Oriya({ variable: "--font-noto-oriya", subsets: ["oriya"] });
+const devanagari = Noto_Sans_Devanagari({ variable: "--font-noto-devanagari", subsets: ["devanagari"] });
 
 export const metadata: Metadata = {
   title: "Raksha",
   description: "Voice-first financial safety net for Odisha families",
+  icons: { icon: "/logo.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const fonts = [pixel, inter, oriya, devanagari].map((f) => f.variable).join(" ");
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${fonts} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <ErrorToast />
+      </body>
     </html>
   );
 }

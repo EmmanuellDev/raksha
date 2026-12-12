@@ -1,5 +1,5 @@
-/* "Dusk Dune" design tokens. The only place raw colour values live (see plan.md → UI theme). */
-@theme {
+/* "Dusk Dune" design tokens. The only place raw colour values live (see plan.md → UI theme and docs/media-kit.md). */
+@theme static {
   --color-ink-950: #0e0e0e;
   --color-ink-900: #151413;
   --color-ink-850: #1c1b1a;
@@ -20,8 +20,13 @@
   --color-info-500: #6e8c8a;
 
   --radius-xs: 2px;
+
+  --font-display: var(--font-pixel), ui-monospace, monospace;
+  --font-sans: var(--font-inter), var(--font-noto-oriya), var(--font-noto-devanagari), system-ui, sans-serif;
+  --font-regional: var(--font-noto-oriya), var(--font-noto-devanagari), var(--font-inter), sans-serif;
 }
 
 :root {
   --dusk-gradient: linear-gradient(180deg, #2b3a3c 0%, #4a5a58 25%, #b8826a 45%, #e0612b 62%, #151413 85%);
+  --grain-opacity: 0.04;
 }

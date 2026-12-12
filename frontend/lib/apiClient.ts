@@ -1,5 +1,6 @@
 /**
  * Typed fetch wrapper. Never caches (cache: "no-store") and always sends cookies (credentials: "include").
+ * JSON by default; postForm sends multipart (the browser sets the boundary) and getBlob reads binary (audio).
  * Every failure becomes an ApiError with a code. With auth options it sends the Bearer token and, when the
  * backend says AUTH_TOKEN_EXPIRED, refreshes once and retries.
  */
@@ -33,7 +34,9 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
 export const bearer = (token: string): Headers => ({ Authorization: `Bearer ${token}` });
 
 export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = fetch, auth?: ApiClientAuth) {
-  async function send<T>(path: string, init: RequestInit, headers: Headers): Promise<T> {
+  type Read = "json" | "blob";
+
+  async function send<T>(path: string, init: RequestInit, headers: Headers, read: Read): Promise<T> {
     let response: Response;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
@@ -45,6 +48,7 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = fetch
     } catch {
       throw new ApiError(GENERAL_ERROR_CODE, 0, null);
     }
+    if (response.ok && read === "blob") return (await response.blob()) as T;
     const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
       if (isErrorBody(body)) throw new ApiError(body.error.code, response.status, body.error.request_id);
@@ -53,15 +57,15 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = fetch
     return body as T;
   }
 
-  async function request<T>(path: string, init: RequestInit = {}, headers: Headers = {}): Promise<T> {
+  async function request<T>(path: string, init: RequestInit = {}, headers: Headers = {}, read: Read = "json") {
     const token = auth?.getAccessToken();
     try {
-      return await send<T>(path, init, token ? { ...bearer(token), ...headers } : headers);
+      return await send<T>(path, init, token ? { ...bearer(token), ...headers } : headers, read);
     } catch (err) {
       if (!auth || !(err instanceof ApiError) || err.code !== "AUTH_TOKEN_EXPIRED") throw err;
       const fresh = await auth.refreshAccessToken();
       if (!fresh) throw err;
-      return send<T>(path, init, { ...bearer(fresh), ...headers });
+      return send<T>(path, init, { ...bearer(fresh), ...headers }, read);
     }
   }
 
@@ -75,6 +79,8 @@ export function createApiClient(baseUrl: string, fetchImpl: typeof fetch = fetch
           : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
         headers,
       ),
+    postForm: <T>(path: string, form: FormData) => request<T>(path, { method: "POST", body: form }),
+    getBlob: (path: string) => request<Blob>(path, {}, {}, "blob"),
   };
 }
 
