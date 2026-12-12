@@ -658,24 +658,25 @@ Revised 12 Dec: deployment is not part of this phase. It happens last, after the
   - **Tests:** backend 359, frontend 72. ruff, ESLint, `tsc`, `next build` and the file-length check pass.
   - **Still with the user:** a live microphone recording (Chrome's permission prompt), and the Prune usage-dashboard screenshot.
 
-### Phase 9: Polish, documentation and submission (Sun 6–11 AM)
-- Final pass:
-  - Backend and frontend test suites green.
-  - `tsc` and `npm run build` clean.
-  - The file-length check passes.
-  - Final local commit. Push to GitHub only with the user's OK, because Devfolio needs a public repo link.
-- `README.md`:
-  - The problem, with sources.
-  - Architecture diagram.
-  - **How each track is used** (Gnani, Adaption, Prune, ArgosX, Graphify).
-  - Setup and env instructions.
-  - API list and error codes.
-  - Adaption eval metrics, ArgosX score and media-kit link.
-- 2–3 minute demo video:
-  1. The grandmother's scam call is caught and the warning is spoken in Odia.
-  2. The fisherman gets a discounted cyclone quote and activates it.
-  3. A simulated cyclone triggers the payout and the spoken notice.
-- Devfolio submission: description, tech stack, screenshots, video, repo link, live link. **Select every track** (Open, Gnani, Adaption, Prune, ArgosX, Graphify). **Submit by 11:00 AM**, an hour before the 12:00 PM deadline.
+### Phase 9: Polish, documentation and submission — MANUAL, later (user)
+**Status:** deferred on 12 Dec by the user; done by hand later. Claude helps only when asked.
+
+Checklist:
+- [ ] Final checks: backend and frontend tests, lint, `tsc`, build, the file-length check.
+- [ ] `README.md`: the problem with sources, architecture diagram, **how each track is used** (Gnani, Adaption, Prune, ArgosX, Graphify), setup and env, API list and error codes, Adaption eval metrics, ArgosX score, media-kit link.
+- [ ] Demo video, 2–3 minutes: (1) the grandmother's scam call is caught and the warning is spoken in Odia; (2) the fisherman gets a discounted cyclone quote and activates it; (3) a simulated cyclone triggers the payout and the spoken notice.
+- [ ] Repo made public (it is private now; env files are already git-ignored). Devfolio needs a public repo link.
+- [ ] Devfolio submission: description, tech stack, screenshots, video, repo link, live link. **Select every track** (Open, Gnani, Adaption, Prune, ArgosX, Graphify). **Submit by 11:00 AM**, an hour before the 12:00 PM deadline.
+
+Open decisions:
+- The live link needs the Deploy step below, which waits for the user's approval.
+- Who records the demo video (the user with voice-over, or a silent cut with captions).
+
+Carried over:
+- [ ] Live microphone test on Scam Shield (Record → allow mic → Check this call).
+- [ ] Prune answers with `gemini-3.5-flash-lite` (its "Recommended" mode) while `.env` asks for `gemini-2.5-flash`: pin the model in Prune, or say in the docs that Prune picks it.
+- [ ] Crop the Gmail address out of the Prune screenshots (`~/Downloads/raksha_prune/`) before using them.
+- [ ] 29% of genuine calls are still flagged by the risk model (see the Phase 4 real-world check).
 
 ### Deploy (after the user's approval; last)
 Only after the whole web app is complete and the user approves.
