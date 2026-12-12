@@ -13,15 +13,18 @@ log = get_logger("risk_model")
 
 
 class RiskModelClient:
-    def __init__(self, base_url: str, timeout_seconds: float, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, base_url: str, token: str, timeout_seconds: float,
+                 transport: httpx.BaseTransport | None = None) -> None:
         self._base_url = base_url
+        self._headers = {"Authorization": f"Bearer {token}"}
         self._timeout = timeout_seconds
         self._transport = transport
 
     def score(self, task: str, payload: str | dict) -> ModelScore:
         started = time.perf_counter()
         try:
-            with httpx.Client(base_url=self._base_url, timeout=self._timeout, transport=self._transport) as client:
+            with httpx.Client(base_url=self._base_url, headers=self._headers, timeout=self._timeout,
+                              transport=self._transport) as client:
                 response = client.post("/score", json={"task": task, "input": payload})
             response.raise_for_status()
             result = ModelScore.model_validate(response.json())

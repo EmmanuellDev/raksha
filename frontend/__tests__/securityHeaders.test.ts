@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { apiRewrites } from "@/lib/apiProxy";
 import { messageFor } from "@/lib/errorMessages";
 import { contentSecurityPolicy, securityHeaders } from "@/lib/securityHeaders";
 
@@ -16,6 +17,20 @@ describe("security headers", () => {
     expect(directive(csp, "object-src")).toBe("object-src 'none'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).not.toContain("ws:");
+  });
+
+  it("needs no extra host when the API is same-origin (a proxied path)", () => {
+    const csp = contentSecurityPolicy("/api/v1", "raksha.firebaseapp.com", false);
+    expect(directive(csp, "connect-src")).toMatch(/^connect-src 'self' https:\/\/identitytoolkit/);
+  });
+
+  it("proxies a path API to the backend origin, and nothing when the API is absolute", () => {
+    expect(apiRewrites("/api/v1", "https://raksha-api.onrender.com")).toEqual([
+      { source: "/api/v1/:path*", destination: "https://raksha-api.onrender.com/api/v1/:path*" },
+    ]);
+    expect(apiRewrites("http://localhost:8010/api/v1", undefined)).toEqual([]);
+    expect(() => apiRewrites("/api/v1", undefined)).toThrow(/API_PROXY_ORIGIN/);
+    expect(() => apiRewrites("/api/v1", "https://raksha-api.onrender.com/api")).toThrow(/API_PROXY_ORIGIN/);
   });
 
   it("adds only what hot reload needs in dev", () => {

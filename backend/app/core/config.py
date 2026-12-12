@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     REFRESH_COOKIE_SAMESITE: Literal["lax", "strict", "none"]
 
     RISK_MODEL_BASE_URL: str = Field(pattern=r"^https?://")
+    RISK_MODEL_TOKEN: str = Field(min_length=32)  # shared secret, sent to the model server as a Bearer token
     PROVIDER_TIMEOUT_SECONDS: float = Field(gt=0)
 
     GNANI_API_KEY: str = Field(min_length=1)
@@ -73,6 +74,15 @@ class Settings(BaseSettings):
 
     FIREBASE_PROJECT_ID: str = Field(min_length=1)
     FIREBASE_SERVICE_ACCOUNT_PATH: str = Field(min_length=1)
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _psycopg_driver(cls, value: str) -> str:
+        """Hosted Postgres gives postgres:// or postgresql:// URLs; SQLAlchemy needs the psycopg driver named."""
+        for scheme in ("postgres://", "postgresql://"):
+            if value.startswith(scheme):
+                return "postgresql+psycopg://" + value[len(scheme):]
+        return value
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

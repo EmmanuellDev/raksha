@@ -9,7 +9,7 @@ GOOD = {"task": "SCAM_CALL", "label": "SAFE_BANK", "probabilities": {"SAFE_BANK"
 
 
 def client_with(handler) -> RiskModelClient:
-    return RiskModelClient("http://risk.test", 1.0, transport=httpx.MockTransport(handler))
+    return RiskModelClient("http://risk.test", "s" * 40, 1.0, transport=httpx.MockTransport(handler))
 
 
 def test_score_success_sends_task_and_input():
@@ -17,10 +17,12 @@ def test_score_success_sends_task_and_input():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["body"] = request.read()
+        seen["auth"] = request.headers.get("authorization")
         return httpx.Response(200, json=GOOD)
 
     result = client_with(handler).score("SCAM_CALL", "Caller: hello")
     assert result.label == "SAFE_BANK" and b'"task":"SCAM_CALL"' in seen["body"].replace(b" ", b"")
+    assert seen["auth"] == "Bearer " + "s" * 40
 
 
 def _raise_timeout(request):

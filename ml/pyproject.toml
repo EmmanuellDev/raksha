@@ -11,6 +11,7 @@ dependencies = [
 ]
 
 [dependency-groups]
+deploy = ["modal>=1.0", "python-dotenv>=1.0"]
 serve = ["fastapi>=0.115", "uvicorn>=0.32", "torch>=2.5", "transformers>=4.57", "peft>=0.13"]
 dev = [
     "pytest>=8.3",

@@ -20,9 +20,12 @@ class FakeScorer:
         return {label: (0.0 if label == self.winner else -5.0) for label in labels}
 
 
+TOKEN = "t" * 40
+
+
 def client(winner: str) -> tuple[TestClient, FakeScorer]:
     scorer = FakeScorer(winner)
-    return TestClient(create_app(scorer)), scorer
+    return TestClient(create_app(scorer, TOKEN), headers={"Authorization": f"Bearer {TOKEN}"}), scorer
 
 
 def test_softmax_sums_to_one_and_orders():
@@ -59,3 +62,17 @@ def test_invalid_requests_rejected(payload):
 def test_health():
     test_client, _ = client("BAND_1")
     assert test_client.get("/health").json() == {"status": "ok", "model_id": "fake+run"}
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": TOKEN}])
+def test_score_refuses_a_missing_or_wrong_token(headers):
+    scorer = FakeScorer("SAFE_OTHER")
+    bare = TestClient(create_app(scorer, TOKEN))
+    response = bare.post("/score", json={"task": "SCAM_CALL", "input": "hello"}, headers=headers)
+    assert response.status_code == 401 and scorer.prompts == []
+
+
+def test_health_needs_no_token_and_docs_are_off():
+    bare = TestClient(create_app(FakeScorer("SAFE_OTHER"), TOKEN))
+    assert bare.get("/health").json()["status"] == "ok"
+    assert bare.get("/docs").status_code == 404 and bare.get("/openapi.json").status_code == 404

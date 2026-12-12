@@ -33,7 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.firebase_app = build_firebase_app(settings, name=f"raksha-{uuid.uuid4().hex}")
     app.state.gnani_client = GnaniClient(settings)
     app.state.prune_client = PruneClient(settings)
-    app.state.risk_model_client = RiskModelClient(settings.RISK_MODEL_BASE_URL, settings.PROVIDER_TIMEOUT_SECONDS)
+    app.state.risk_model_client = RiskModelClient(settings.RISK_MODEL_BASE_URL, settings.RISK_MODEL_TOKEN,
+                                                     settings.PROVIDER_TIMEOUT_SECONDS)
     app.state.ffmpeg_client = FfmpegClient(settings.FFMPEG_PATH)
     app.state.weather_client = WeatherClient(settings)
     app.state.pricing_config = load_pricing_config(settings.PRICING_CONFIG_PATH)

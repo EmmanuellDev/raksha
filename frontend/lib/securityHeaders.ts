@@ -4,6 +4,8 @@
  * Next's App Router bootstraps with inline scripts and styles, so 'unsafe-inline' stays for those two; nothing
  * else (no eval, no other script hosts, no framing). Dev mode adds what Next's hot reload needs.
  */
+import { isRelativeApi } from "./apiProxy";
+
 export interface Header {
   key: string;
   value: string;
@@ -13,7 +15,8 @@ const GOOGLE_SCRIPTS = ["https://www.google.com", "https://www.gstatic.com", "ht
 const GOOGLE_APIS = ["https://identitytoolkit.googleapis.com", "https://securetoken.googleapis.com"];
 
 export function contentSecurityPolicy(apiBaseUrl: string, authDomain: string, dev: boolean): string {
-  const api = new URL(apiBaseUrl).origin;
+  // A same-origin API (a path, proxied by Next.js) is already covered by 'self'.
+  const api = isRelativeApi(apiBaseUrl) ? [] : [new URL(apiBaseUrl).origin];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...GOOGLE_SCRIPTS, ...(dev ? ["'unsafe-eval'"] : [])],
@@ -21,7 +24,7 @@ export function contentSecurityPolicy(apiBaseUrl: string, authDomain: string, de
     "img-src": ["'self'", "data:", "https://www.gstatic.com"],
     "font-src": ["'self'"],
     "media-src": ["'self'", "blob:"],
-    "connect-src": ["'self'", api, ...GOOGLE_APIS, "https://www.google.com", ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...api, ...GOOGLE_APIS, "https://www.google.com", ...(dev ? ["ws:"] : [])],
     "frame-src": ["https://www.google.com", `https://${authDomain}`],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
