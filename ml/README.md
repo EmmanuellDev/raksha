@@ -21,6 +21,15 @@ The contract (labels and prompt templates) lives in `common/labels.py`. The back
 ## Results
 **Run:** AutoScientist `03f7bbfb-be29-46dc-bbd0-bebf33f5d0fb` trained `Qwen/Qwen3.5-2B` with LoRA (rank 16, 1 iteration, best win rate 0.633), taking about 50 min. The adapter is 43.7 MB, served in float16 on Apple-silicon GPU (`mps`).
 
+**Adaption data-quality grades** (`generate_dataset.py --grades`, saved to `eval/adaption_grades.json`):
+
+| Dataset | Rows | Grade | Score (0–10) | Percentile |
+|---|---|---|---|---|
+| `raksha-scam-calls` | 800 | C | 5.6 | 13.8 |
+| `raksha-loss-scenarios` | 700 | D | 4.8 | 13.7 |
+
+The pricing set's D grade agrees with what our holdout found below.
+
 **Pricing is not the model's job.** The invented pricing bands were near-random: only 44% of rows agree with the majority band for their district and peril, and Kalahandi heatwave rows carry all five bands. The model therefore just predicts the most common band. A lookup baseline does no better (macro-F1 0.23). Weather Cover bands come from a rule table in Phase 6. The model is used only for Scam Shield, where it clears the gate easily.
 
 <!-- METRICS:BEGIN -->
@@ -52,4 +61,4 @@ Model `Qwen/Qwen3.5-2B+03f7bbfb-be29-46dc-bbd0-bebf33f5d0fb`, holdout of 205 row
 ## Setup
 - Copy `.env.example` to `.env`. Every key is required by the script that reads it.
 - `uv sync` installs the script and test dependencies. `uv sync --group serve` adds torch, transformers and peft for serving.
-- `uv run pytest`
+- `uv run pytest` (the adapter-loading tests skip without torch; `uv run --group serve pytest` runs everything)

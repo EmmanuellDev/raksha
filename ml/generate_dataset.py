@@ -12,10 +12,15 @@ from pathlib import Path
 import httpx
 
 from common.adaption_api import AdaptionApi
-from common.labels import PERILS, PRICE_LABELS, SCAM_LABELS, TASK_PRICE_RISK, TASK_SCAM_CALL
+from common.labels import PERILS, SCAM_LABELS, TASK_PRICE_RISK, TASK_SCAM_CALL
 from common.settings import AdaptionSettings
 
 RAW_DIR = Path("data/raw")
+GRADES_PATH = Path("eval/adaption_grades.json")
+# The pricing label set exactly as sent to Invent on 12 Dec. The model now learns BAND_* only (refusals became Phase 6
+# rules), but this prompt is kept as generated so the dataset stays reproducible.
+GENERATED_PRICE_LABELS = ("BAND_1", "BAND_2", "BAND_3", "BAND_4", "BAND_5",
+                          "REFUSE_OVER_INSURED", "REFUSE_UNAFFORDABLE", "REFUSE_CERTAIN_LOSS")
 POLL_SECONDS = 20
 DONE = {"succeeded", "failed"}
 
@@ -62,7 +67,7 @@ district: <one of: {DISTRICTS}>
 peril: <one of: {", ".join(PERILS)}>
 weekly_income_inr: <integer rupees, 800 to 15000>
 coverage_amount_inr: <integer rupees, 2000 to 200000>
-completion: exactly one label from this list and nothing else: {", ".join(PRICE_LABELS)}
+completion: exactly one label from this list and nothing else: {", ".join(GENERATED_PRICE_LABELS)}
 
 Label meanings (judge exposure of this occupation to this peril in this district, plus affordability):
 - BAND_1: very low risk (little exposure, e.g. salaried clerk inland, heatwave, modest cover).
@@ -141,15 +146,30 @@ def _wait(api: AdaptionApi, dataset_id: str, name: str) -> dict:
         time.sleep(POLL_SECONDS)
 
 
+def grades(api: AdaptionApi) -> None:
+    """Record Adaption's quality grade for each downloaded dataset (read-only, spends nothing)."""
+    out = {}
+    for meta_path in sorted(RAW_DIR.glob("*.meta.json")):
+        dataset_id = json.loads(meta_path.read_text())["dataset_id"]
+        quality = api.get_evaluation(dataset_id).get("quality") or {}
+        out[meta_path.name.removesuffix(".meta.json")] = {"dataset_id": dataset_id, **quality}
+    GRADES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    GRADES_PATH.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(out, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confirm", action="store_true", help="actually create the datasets (spends credits)")
     parser.add_argument("--resume", nargs="+", metavar="NAME=DATASET_ID",
                         help="wait for and download datasets that already exist (spends nothing)")
+    parser.add_argument("--grades", action="store_true", help="record Adaption quality grades (spends nothing)")
     args = parser.parse_args()
     api = AdaptionApi(AdaptionSettings())  # type: ignore[call-arg]
     try:
-        if args.resume:
+        if args.grades:
+            grades(api)
+        elif args.resume:
             RAW_DIR.mkdir(parents=True, exist_ok=True)
             fetch(api, dict(item.split("=", 1) for item in args.resume))
         elif args.confirm:
