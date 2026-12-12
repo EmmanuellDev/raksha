@@ -469,7 +469,7 @@ Phase 1 is done when every probe shows PASS, or each FAIL has a written decision
   - Connect Graphify to the repo.
 - Tests: config validation, the error handler mapping each code to its HTTP status, pagination maths, the health endpoint.
 
-**Phase 2 execution plan (written 12 Dec, after Phase 1 closed)**
+**Phase 2 execution plan (written 12 Dec, after Phase 1 closed; Phase 1 commits ec18aac and 405176b, no co-author trailer)**
 
 Decisions:
 - Backend is a uv project in `backend/` (Python 3.12): fastapi, uvicorn, sqlalchemy 2, psycopg[binary] 3, alembic, pydantic-settings, structlog, httpx; dev: pytest, pytest-asyncio, ruff. Sync SQLAlchemy sessions (simpler, enough for a 36h build).
