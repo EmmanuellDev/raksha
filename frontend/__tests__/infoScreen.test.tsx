@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/info", useRouter: () => ({ replace: vi.fn() }) }));
 
+import { activeTopic } from "@/components/info/useActiveTopic";
 import { discountFor, languageName, listWords, scamsToMax, type Rules } from "@/components/info/rules";
 import { NAV, titleFor } from "@/components/shell/nav";
 import { SideRail } from "@/components/shell/SideRail";
@@ -64,5 +65,41 @@ describe("InfoScreen", () => {
   it("says so when the rules can't be loaded", async () => {
     renderWith(<InfoScreen />, fakeApi(() => apiError("SOMETHING_NEW", 500)));
     expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
+  });
+});
+
+describe("Info topic highlight while scrolling", () => {
+  const ids = ["about", "start", "home"] as const;
+  function place(tops: Record<string, number>) {
+    document.body.innerHTML = "";
+    for (const [id, top] of Object.entries(tops)) {
+      const el = document.createElement("section");
+      el.id = id;
+      el.getBoundingClientRect = () => ({ top }) as DOMRect;
+      document.body.append(el);
+    }
+  }
+
+  it("picks the last section whose top has reached the reading line", () => {
+    place({ about: -900, start: 20, home: 600 });
+    expect(activeTopic(ids)).toBe("start");
+    place({ about: 10, start: 500, home: 900 });
+    expect(activeTopic(ids)).toBe("about");
+  });
+
+  it("marks the matching topic link as the current location after a scroll", async () => {
+    const api = fakeApi((path) => (path === "GET /info/rules" ? RULES : null));
+    renderWith(<InfoScreen />, api);
+    await screen.findByRole("heading", { name: "Glossary", level: 2 });
+    for (const t of TOPICS) {
+      const el = document.getElementById(t.id)!;
+      el.getBoundingClientRect = () => ({ top: t.id === "about" || t.id === "start" || t.id === "home" || t.id === "shield" ? -100 : 900 }) as DOMRect;
+    }
+    await act(async () => {
+      window.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    expect(screen.getByRole("link", { name: "Scam Shield", current: "location" })).toHaveAttribute("href", "#shield");
+    expect(screen.getByRole("link", { name: "Cover" })).not.toHaveAttribute("aria-current");
   });
 });

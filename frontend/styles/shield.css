@@ -268,7 +268,25 @@
     transition: color 160ms ease, border-color 160ms ease;
   }
   .info-toc:hover { color: var(--color-ember-300); border-color: var(--color-ember-300); }
-  @media (min-width: 64rem) { .info-toc { border-color: transparent; } }
+  .info-toc[aria-current="location"] {
+    color: var(--color-ember-300);
+    font-weight: 600;
+    border-color: var(--color-ember-500);
+    background: color-mix(in oklab, var(--color-ember-500) 10%, transparent);
+  }
+  /* Wide screens: a thin guide line down the list; the topic being read gets an ember bar on that line. */
+  @media (min-width: 64rem) {
+    .info-toc-list { border-left: 1px solid color-mix(in oklab, var(--color-text-100) 14%, transparent); }
+    .info-toc {
+      margin-left: -1px;
+      padding: 0.45rem 0.9rem;
+      border: 0;
+      border-left: 2px solid transparent;
+      border-radius: 0;
+    }
+    .info-toc:hover { border-left-color: color-mix(in oklab, var(--color-ember-300) 50%, transparent); }
+    .info-toc[aria-current="location"] { border-left-color: var(--color-ember-500); background: transparent; }
+  }
   /* Pinned just under the sticky top bar (its height is measured into --topbar-h by the shell). */
   .info-toc-rail { top: calc(var(--topbar-h, 7rem) + 2rem); }
   .info-term { padding: 0.6rem 0.9rem; border-radius: 0.9rem; background: color-mix(in oklab, var(--color-text-100) 3%, transparent); }
