@@ -9,7 +9,8 @@ VALID = {"DATABASE_URL": "postgresql+psycopg://u@h/db", "LOG_LEVEL": "INFO",
          "JWT_REFRESH_TTL_DAYS": "30", "PIN_MIN_LENGTH": "4", "PIN_MAX_LENGTH": "6", "PIN_MAX_ATTEMPTS": "5",
          "PIN_LOCK_MINUTES": "15", "BCRYPT_ROUNDS": "4", "REFRESH_COOKIE_NAME": "rf",
          "REFRESH_COOKIE_SECURE": "false", "REFRESH_COOKIE_SAMESITE": "lax",
-         "FIREBASE_PROJECT_ID": "proj", "FIREBASE_SERVICE_ACCOUNT_PATH": "sa.json"}
+         "FIREBASE_PROJECT_ID": "proj", "FIREBASE_SERVICE_ACCOUNT_PATH": "sa.json",
+         "RISK_MODEL_BASE_URL": "http://localhost:8020", "PROVIDER_TIMEOUT_SECONDS": "20"}
 
 
 def _build(monkeypatch, values: dict) -> Settings:

@@ -269,7 +269,8 @@ The frontend maps each `code` to a toast message, and unknown codes show the gen
 - Database: `DATABASE_URL`
 - Gnani: `GNANI_API_KEY`, `GNANI_BASE_URL`, `GNANI_STT_MODEL`, `GNANI_TTS_VOICE`
 - Prune: `PRUNE_API_KEY`, `PRUNE_BASE_URL`, `PRUNE_MODEL`
-- Adaption: `ADAPTION_API_KEY`, `ADAPTION_BASE_URL`, `ADAPTION_MODEL_ID`
+- Adaption (ml scripts only, `ml/.env`): `ADAPTION_API_KEY`, `ADAPTION_BASE_URL`, `ADAPTION_TIMEOUT_SECONDS`, `RISK_BASE_MODEL`, `RISK_ADAPTER_DIR`, `RISK_MODEL_PORT`
+- Risk model (backend): `RISK_MODEL_BASE_URL`, `PROVIDER_TIMEOUT_SECONDS`
 - Weather: `OPEN_METEO_BASE_URL`
 - Pagination: `PAGE_SIZE_DEFAULT`, `PAGE_SIZE_MAX`
 - Audio: `AUDIO_MAX_BYTES`, `AUDIO_ALLOWED_TYPES`, `AUDIO_STORAGE_DIR`
@@ -519,14 +520,24 @@ Done when: all of step 10 is green, `GET /api/v1/health` returns 200 locally, an
 - Follow-ups (12 Dec): real signup verified end to end in Chrome with the Firebase test number (OTP → real ID token → backend verify ~1 s → user + family created → dashboard). It first failed with `auth/operation-not-allowed` because the Firebase **SMS region policy** did not allow India; it is now set to Allow → India (IN) only. The "Dusk Dune" colour tokens were pulled forward from Phase 7 (`frontend/styles/tokens.css`, used by the auth pages and home). The `(app)` layout guard now always renders `{children}` (Next 16.3 instant-navigation validation) and pages gate their content with `<SignedIn>`.
 
 ### Phase 4: Adaption risk model (runs in parallel with Phases 3 and 5)
-- `ml/generate_dataset.py`: use Adaption "Invent a Dataset" to create:
-  - Scam and genuine call transcripts in Hindi, Odia and English, labelled by scam type: digital arrest, fake KYC, courier/customs, lottery, impersonating a relative, and genuine bank or delivery calls.
-  - Loss scenarios (occupation, district, peril, income) labelled with a premium band or a refusal reason.
-- Grade the data quality, then fine-tune with `ml/train.py`.
-- `ml/evaluate.py`: precision and recall on a held-out set, saved to `ml/README.md` for the submission.
-- Record the model id in `.env` as `ADAPTION_MODEL_ID`.
-- `adaption_client` and `risk_service`: `score_call(transcript)` and `price_risk(profile)`, with typed results and errors mapped to `RISK_MODEL_ERROR` or `PROVIDER_TIMEOUT`.
-- Tests: `risk_service` with the client mocked, including error mapping.
+Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`.
+- **One model, two tasks:**
+  - `SCAM_CALL`: 9 labels, the 5 scam types plus `SUSPICIOUS` and 3 `SAFE_*`.
+  - `PRICE_RISK`: `BAND_1`–`BAND_5` plus `REFUSE_OVER_INSURED`, `REFUSE_UNAFFORDABLE`, `REFUSE_CERTAIN_LOSS`.
+  - The contract is in `ml/common/labels.py`, mirrored at `backend/app/services/risk_labels.py`.
+  - The rule-based refusals (`PERIL_NOT_COVERED`, `REGION_NOT_SERVED`, `EVENT_IMMINENT`, `DUPLICATE_ACTIVE_POLICY`) stay in `policy_service` (Phase 6).
+- **Data:** `ml/generate_dataset.py` uses Adaption Invent with estimate first: 800 scam-call rows plus 700 pricing rows, 150 credits.
+  - Transcripts are in Hindi, Hinglish and English. There's no Odia, because Gnani STT can't transcribe it.
+  - `ml/prepare_dataset.py` checks and cleans the rows, then makes a stratified split. The holdout set stays local.
+- **Training:** `ml/train.py` runs AutoScientist with LoRA SFT on `Qwen/Qwen3.5-0.8B` (minimum 1,000 rows). The fallback is `google/gemma-3-4b-it`.
+- **Serving:** Adaption doesn't host trained checkpoints, so the LoRA adapter is served by our own `ml/serve` (FastAPI, CPU, port `RISK_MODEL_PORT`).
+  - Probabilities come from a softmax over each label's log-likelihood.
+  - The backend calls it through `risk_model_client` (`RISK_MODEL_BASE_URL`, `PROVIDER_TIMEOUT_SECONDS`). This replaces `ADAPTION_MODEL_ID` and the "inference API".
+  - The experiment id is recorded in `ml/runs.json`.
+- **Evaluation:** `ml/evaluate.py` writes per-class precision and recall to `ml/README.md`.
+  - Gate: scam-detection recall ≥ 0.85 and pricing macro-F1 ≥ 0.70.
+- **Backend:** `risk_service.score_call` returns a verdict from grouped probabilities, plus the scam type and `scam_probability` (SUSPICIOUS counts as 0.5). `price_risk` returns the band, or a refusal, with a confidence.
+- **Tests:** ml data prep, metrics and serving; backend client error mapping, service mapping, and a check that the label files are identical.
 
 ### Phase 5: Scam Shield end to end (about 3 hours)
 - Clients: `gnani_client` (speech-to-text and text-to-speech) and `prune_client` (LLM).

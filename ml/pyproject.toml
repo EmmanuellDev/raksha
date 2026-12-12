@@ -11,7 +11,12 @@ dependencies = [
 
 [dependency-groups]
 serve = ["fastapi>=0.115", "uvicorn>=0.32", "torch>=2.5", "transformers>=4.57", "peft>=0.13"]
-dev = ["pytest>=8.3", "ruff>=0.8", "fastapi>=0.115"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "fastapi>=0.115",
+    "httpx>=0.29.0",
+]
 
 [tool.uv]
 package = false
