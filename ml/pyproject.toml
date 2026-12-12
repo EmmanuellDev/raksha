@@ -27,3 +27,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Dataset prompts are sent verbatim; wrapping would change the text Adaption receives.
+"generate_dataset.py" = ["E501"]
