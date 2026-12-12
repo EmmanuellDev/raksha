@@ -1,3 +1,7 @@
+import io
+import math
+import struct
+import wave
 from collections.abc import Iterator
 
 import pytest
@@ -5,10 +9,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.clients.firebase_client import VerifiedPhone, get_firebase_client
+from app.clients.gnani_client import SttResult, get_gnani_client
+from app.clients.prune_client import get_prune_client
+from app.clients.risk_model_client import get_risk_model_client
 from app.core.config import Settings, load_settings
 from app.core.database import get_db
 from app.core.errors import AppError, ErrorCode
 from app.main import create_app
+from app.schemas.risk import ModelScore
+from app.services.risk_labels import SCAM_LABELS
 
 
 @pytest.fixture(scope="session")
@@ -31,8 +40,8 @@ def db_session(app) -> Iterator[Session]:
 
 
 @pytest.fixture
-def app(settings):
-    return create_app(settings)
+def app(settings, tmp_path):
+    return create_app(settings.model_copy(update={"AUDIO_STORAGE_DIR": str(tmp_path / "audio")}))
 
 
 @pytest.fixture
@@ -78,3 +87,85 @@ def register(auth_client):
 
 def bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
+
+
+def make_wav(seconds: float, rate: int = 16000) -> bytes:
+    """A mono 16-bit WAV with a quiet 440 Hz tone."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(rate)
+        frames = int(seconds * rate)
+        writer.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(2 * math.pi * 440 * i / rate)))
+                                    for i in range(frames)))
+    return buffer.getvalue()
+
+
+SCAM_TRANSCRIPT = ("Main CBI officer bol raha hoon. Aap digital arrest mein hain. "
+                   "Abhi 50,000 rupaye transfer karo varna jail.")
+
+
+class FakeGnani:
+    def __init__(self) -> None:
+        self.transcript = SCAM_TRANSCRIPT
+        self.stt_error: ErrorCode | None = None
+        self.tts_error: ErrorCode | None = None
+        self.stt_calls = 0
+        self.tts_languages: list[str] = []
+
+    def transcribe_wav(self, wav: bytes) -> SttResult:
+        self.stt_calls += 1
+        if self.stt_error:
+            raise AppError(self.stt_error)
+        return SttResult(text=self.transcript, language="hi-IN")
+
+    def synthesize(self, text: str, language: str) -> bytes:
+        if self.tts_error:
+            raise AppError(self.tts_error)
+        self.tts_languages.append(language)
+        return make_wav(0.2)
+
+
+class FakePrune:
+    def __init__(self) -> None:
+        self.error: ErrorCode | None = None
+        self.calls: list[tuple[str, str]] = []
+        self.explain_reply = {
+            "red_flags": [{"quote": "Aap digital arrest mein hain", "reason": "Police never arrest anyone by phone."},
+                          {"quote": "invented quote not in the call", "reason": "made up"}],
+            "explanation": "Yeh ek digital arrest fraud call hai.", "spoken_warning": "Saavdhan, yeh fraud hai."}
+        self.complaint_reply = {"complaint": "I received a fraud call claiming to be from the CBI."}
+
+    def complete_json(self, system: str, user: str, operation: str) -> dict:
+        self.calls.append((operation, user))
+        if self.error:
+            raise AppError(self.error)
+        return dict(self.explain_reply if operation == "explain" else self.complaint_reply)
+
+
+class FakeRiskModel:
+    def __init__(self) -> None:
+        self.error: ErrorCode | None = None
+        self.p_scam = 0.95
+
+    def score(self, task: str, payload: object) -> ModelScore:
+        if self.error:
+            raise AppError(self.error)
+        probs = dict.fromkeys(SCAM_LABELS, 0.0) | {"SCAM_DIGITAL_ARREST": self.p_scam, "SAFE_OTHER": 1 - self.p_scam}
+        return ModelScore(task=task, label=max(probs, key=probs.get), probabilities=probs, model_id="fake",
+                          latency_ms=1)
+
+
+class ShieldFakes:
+    def __init__(self) -> None:
+        self.gnani, self.prune, self.risk = FakeGnani(), FakePrune(), FakeRiskModel()
+
+
+@pytest.fixture
+def shield(app, auth_client) -> ShieldFakes:
+    fakes = ShieldFakes()
+    app.dependency_overrides[get_gnani_client] = lambda: fakes.gnani
+    app.dependency_overrides[get_prune_client] = lambda: fakes.prune
+    app.dependency_overrides[get_risk_model_client] = lambda: fakes.risk
+    return fakes

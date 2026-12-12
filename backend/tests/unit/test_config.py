@@ -10,7 +10,15 @@ VALID = {"DATABASE_URL": "postgresql+psycopg://u@h/db", "LOG_LEVEL": "INFO",
          "PIN_LOCK_MINUTES": "15", "BCRYPT_ROUNDS": "4", "REFRESH_COOKIE_NAME": "rf",
          "REFRESH_COOKIE_SECURE": "false", "REFRESH_COOKIE_SAMESITE": "lax",
          "FIREBASE_PROJECT_ID": "proj", "FIREBASE_SERVICE_ACCOUNT_PATH": "sa.json",
-         "RISK_MODEL_BASE_URL": "http://localhost:8020", "PROVIDER_TIMEOUT_SECONDS": "20"}
+         "RISK_MODEL_BASE_URL": "http://localhost:8020", "PROVIDER_TIMEOUT_SECONDS": "20",
+         "GNANI_API_KEY": "k", "GNANI_BASE_URL": "https://gnani.example", "GNANI_STT_MODEL": "prisma-v3.0",
+         "GNANI_STT_LANGUAGES": "hi-IN,en-IN", "GNANI_TTS_MODEL": "timbre-v3.0", "GNANI_TTS_VOICE": "Shivani",
+         "PRUNE_API_KEY": "k", "PRUNE_BASE_URL": "https://prune.example", "PRUNE_MODEL": "gemini-2.5-flash",
+         "AUDIO_MAX_BYTES": "1000", "AUDIO_ALLOWED_TYPES": "wav, MP3", "AUDIO_STORAGE_DIR": "audio",
+         "AUDIO_RETENTION_DAYS": "7", "AUDIO_MAX_SECONDS": "600", "STT_CHUNK_SECONDS": "28",
+         "FFMPEG_PATH": "ffmpeg",
+         "SCAM_THRESHOLD": "0.6", "SUSPICIOUS_THRESHOLD": "0.3", "SAFETY_SCORE_PER_SCAM": "5",
+         "SAFETY_SCORE_MAX": "100"}
 
 
 def _build(monkeypatch, values: dict) -> Settings:
@@ -56,3 +64,19 @@ def test_auth_settings_rejected(monkeypatch, override):
 def test_samesite_none_allowed_with_secure(monkeypatch):
     settings = _build(monkeypatch, {**VALID, "REFRESH_COOKIE_SAMESITE": "none", "REFRESH_COOKIE_SECURE": "true"})
     assert settings.REFRESH_COOKIE_SECURE is True
+
+
+def test_audio_types_are_split_and_lowercased(monkeypatch):
+    settings = _build(monkeypatch, VALID)
+    assert settings.AUDIO_ALLOWED_TYPES == ["wav", "mp3"]
+
+
+@pytest.mark.parametrize("overrides", [
+    {"SUSPICIOUS_THRESHOLD": "0.6"},
+    {"SUSPICIOUS_THRESHOLD": "0.7"},
+    {"STT_CHUNK_SECONDS": "31"},
+    {"STT_CHUNK_SECONDS": "28", "AUDIO_MAX_SECONDS": "10"},
+])
+def test_audio_and_threshold_rules(monkeypatch, overrides):
+    with pytest.raises(ValidationError):
+        _build(monkeypatch, VALID | overrides)

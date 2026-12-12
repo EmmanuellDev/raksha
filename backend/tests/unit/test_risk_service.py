@@ -27,7 +27,7 @@ def dist(labels: tuple[str, ...], **overrides: float) -> dict[str, float]:
 
 
 def service(label: str, probabilities: dict[str, float]) -> RiskService:
-    return RiskService(FakeClient(label, probabilities))  # type: ignore[arg-type]
+    return RiskService(FakeClient(label, probabilities), scam_threshold=0.6, suspicious_threshold=0.3)  # type: ignore[arg-type]
 
 
 def test_scam_verdict_and_type():
@@ -41,6 +41,21 @@ def test_verdict_uses_grouped_probability_not_top_label():
     probs = dict.fromkeys(SCAM_LABELS, 0.0) | {"SAFE_BANK": 0.4, "SCAM_LOTTERY": 0.3, "SCAM_FAKE_KYC": 0.3}
     risk = service("SAFE_BANK", probs).score_call("t")
     assert risk.verdict == Verdict.SCAM and risk.scam_type in {"lottery", "fake_kyc"}
+
+
+@pytest.mark.parametrize("p_scam, verdict", [(0.6, Verdict.SCAM), (0.59, Verdict.SUSPICIOUS),
+                                              (0.3, Verdict.SUSPICIOUS), (0.29, Verdict.SAFE)])
+def test_thresholds_decide_verdict(p_scam, verdict):
+    probs = dict.fromkeys(SCAM_LABELS, 0.0) | {"SCAM_LOTTERY": p_scam, "SAFE_OTHER": 1 - p_scam}
+    risk = service("SAFE_OTHER", probs).score_call("t")
+    assert risk.verdict == verdict
+    assert (risk.scam_type == "lottery") == (verdict != Verdict.SAFE)
+
+
+def test_suspicious_label_alone_counts_half():
+    probs = dict.fromkeys(SCAM_LABELS, 0.0) | {"SUSPICIOUS": 0.8, "SAFE_BANK": 0.2}
+    risk = service("SUSPICIOUS", probs).score_call("t")
+    assert math.isclose(risk.scam_probability, 0.4) and risk.verdict == Verdict.SUSPICIOUS
 
 
 def test_safe_verdict():

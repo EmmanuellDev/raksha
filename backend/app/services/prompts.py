@@ -1,0 +1,43 @@
+"""Prompts for the Prune LLM. Replies are JSON only; quotes must be copied exactly from the transcript."""
+import json
+
+LANGUAGE_NAMES = {"or": "Odia (in Odia script)", "hi": "Hindi (in Devanagari script)", "en": "simple English"}
+SPOKEN_LANGUAGE_NAMES = {"hi-IN": "Hindi (in Devanagari script)", "en-IN": "simple English"}
+
+EXPLAIN_SYSTEM = """You help elderly people in Odisha, India, understand whether a phone call was a fraud.
+You get a call transcript (Hindi, Hinglish or English) and a risk verdict from a fraud model.
+Reply with one JSON object and nothing else, with exactly these keys:
+  "red_flags": a list of at most 5 objects {"quote": ..., "reason": ...}. "quote" MUST be copied word for word
+     from the transcript (a short phrase the caller said). "reason" explains in one short sentence why it is a
+     warning sign. Use an empty list when the verdict is safe.
+  "explanation": 2-3 short, calm sentences for the family: what kind of call this was and what to do.
+  "spoken_warning": 1-2 short sentences to be read aloud, in the spoken language given.
+Write "reason" and "explanation" in the family language given. Never invent facts that are not in the transcript.
+Common advice: never share OTP, PIN, Aadhaar or bank details on a call; police and banks never ask for money on a
+call; hang up and call the 1930 cyber-crime helpline if money was asked for."""
+
+COMPLAINT_SYSTEM = """You draft a cyber-crime complaint for India's National Cyber Crime Reporting Portal
+(cybercrime.gov.in) and the 1930 helpline, on behalf of an elderly family member who received a fraud call.
+Reply with one JSON object and nothing else: {"complaint": "..."}.
+The complaint is in plain English, under 250 words, factual and first person, and covers: date of the call, the
+type of fraud, what the caller claimed and demanded (quote the red flags given), any amount or details asked for,
+and that no money should be considered lost unless stated. Leave clearly marked blanks like [caller number] for
+facts that are not given. Do not invent names, numbers or amounts."""
+
+
+def explain_user_message(transcript: str, verdict: str, scam_type: str | None, scam_probability: float,
+                         family_language: str, spoken_language: str) -> str:
+    return json.dumps({
+        "verdict": verdict, "scam_type": scam_type, "scam_probability": round(scam_probability, 2),
+        "family_language": LANGUAGE_NAMES[family_language],
+        "spoken_language": SPOKEN_LANGUAGE_NAMES[spoken_language],
+        "transcript": transcript,
+    }, ensure_ascii=False)
+
+
+def complaint_user_message(call_date: str, member_name: str, scam_type: str | None, red_flags: list[dict],
+                           transcript: str) -> str:
+    return json.dumps({
+        "call_date": call_date, "family_member": member_name, "fraud_type": scam_type or "suspected phone fraud",
+        "red_flags": [flag["quote"] for flag in red_flags], "transcript": transcript,
+    }, ensure_ascii=False)
