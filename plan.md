@@ -673,7 +673,7 @@ Open decisions:
 - Who records the demo video (the user with voice-over, or a silent cut with captions).
 
 Carried over:
-- [ ] Live microphone test on Scam Shield (Record → allow mic → Check this call).
+- [x] Live microphone test on Scam Shield (Record → allow mic → Check this call). Done 12 Dec: the fake-KYC call played on speaker and recorded through the Mac mic in Chrome → SCAM 99% (fake KYC), red flags and explanation in Odia.
 - [ ] Prune answers with `gemini-3.5-flash-lite` (its "Recommended" mode) while `.env` asks for `gemini-2.5-flash`: pin the model in Prune, or say in the docs that Prune picks it.
 - [ ] Crop the Gmail address out of the Prune screenshots (`~/Downloads/raksha_prune/`) before using them.
 - [ ] 29% of genuine calls are still flagged by the risk model (see the Phase 4 real-world check).
