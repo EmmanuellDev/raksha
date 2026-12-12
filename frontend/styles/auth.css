@@ -1,0 +1,95 @@
+/* Login and signup: the liquid welcome panel (components/auth/LiquidPanel.tsx). Colours only through tokens. */
+
+/* "The signup page is showing." Next keeps the previous page in the DOM with an inline display:none, so hidden
+   pages must not count. Used as `signup-side:` in class names and as the selector below. */
+@custom-variant signup-side (.group\/auth:has([data-auth="signup"]:not([style*="display: none"])) &);
+.bg-dusk-strip {
+  background-image: var(--dusk-gradient);
+  background-repeat: no-repeat;
+}
+
+/* Tailwind's translate-x-* sets the CSS `translate` property (not `transform`), so that is what animates. */
+.auth-strip {
+  transition: translate 760ms cubic-bezier(0.77, 0, 0.18, 1);
+  will-change: translate;
+}
+
+/* Film grain over each side's welcome content, like the app's hero. */
+.auth-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/grain.png");
+  opacity: var(--grain-opacity);
+}
+
+/* Each side has its own welcome content: the old one fades out at once, the new one rises in after the wave. */
+.auth-brand {
+  transition: opacity 240ms ease, transform 520ms ease;
+}
+[data-brand="signup"],
+.group\/auth:has([data-auth="signup"]:not([style*="display: none"])) [data-brand="login"] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition-delay: 0ms;
+}
+.group\/auth:has([data-auth="signup"]:not([style*="display: none"])) [data-brand="signup"],
+[data-brand="login"] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 420ms, 520ms;
+  transition-delay: 640ms;
+}
+
+/* A glowing ember sun and a teal moon that drift slowly. */
+.auth-orb {
+  border-radius: 9999px;
+  animation: auth-float 9s ease-in-out infinite;
+}
+.auth-orb-sun {
+  background: radial-gradient(circle at 32% 28%, var(--color-ember-300) 0%, var(--color-ember-500) 36%,
+      var(--color-ember-600) 66%, var(--color-ink-900) 100%);
+  box-shadow: 0 0 70px color-mix(in oklab, var(--color-ember-500) 45%, transparent),
+    inset -14px -20px 40px color-mix(in oklab, var(--color-ink-950) 55%, transparent);
+}
+.auth-orb-moon {
+  background: radial-gradient(circle at 35% 30%, var(--color-text-300) 0%, var(--color-dusk-teal-500) 45%,
+      var(--color-dusk-teal-700) 100%);
+  box-shadow: 0 0 30px color-mix(in oklab, var(--color-info-500) 40%, transparent);
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+@keyframes auth-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-6px, -14px, 0); }
+}
+
+/* Soft ember and teal glows behind the card. */
+.auth-backdrop {
+  background: radial-gradient(40% 50% at 20% 30%, color-mix(in oklab, var(--color-ember-600) 22%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 85% 75%, color-mix(in oklab, var(--color-dusk-teal-500) 30%, transparent), transparent 70%);
+}
+
+/* Each form rises in after the wave. */
+.auth-enter {
+  animation: auth-enter 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 260ms both;
+}
+@keyframes auth-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A wrong PIN gives the message a small shake. */
+.auth-shake {
+  animation: auth-shake 420ms ease-in-out;
+}
+@keyframes auth-shake {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-strip, .auth-brand { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .auth-orb, .auth-enter, .auth-shake { animation: none; }
+}

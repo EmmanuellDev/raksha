@@ -13,7 +13,7 @@ export default function SignupPage() {
   const register = useAuthStore((s) => s.register);
 
   return (
-    <>
+    <div data-auth="signup" className="auth-enter flex flex-col gap-5">
       <SignupFlow
         countryCode={config.phoneCountryCode}
         pinMinLength={config.pinMinLength}
@@ -25,6 +25,6 @@ export default function SignupPage() {
       <p className="text-center text-sm text-text-500">
         Already registered? <Link href="/login" className={linkClass}>Log in</Link>
       </p>
-    </>
+    </div>
   );
 }
