@@ -11,6 +11,7 @@ from app.controllers.calls_controller import Providers
 from app.core.database import get_db
 from app.core.pagination import Page, PageParamsDep
 from app.middleware.auth import CurrentUser
+from app.models.enums import Verdict
 from app.routes.limits import ExpensiveLimit
 from app.schemas.call import CallOut, CallSummary, ReportOut
 
@@ -33,8 +34,9 @@ def analyze_call(request: Request, user: CurrentUser, session: DbSession, _: Exp
 
 @router.get("", response_model=Page[CallSummary])
 def list_calls(user: CurrentUser, session: DbSession, params: PageParamsDep,
-               member_id: Annotated[int | None, Query()] = None) -> Page[CallSummary]:
-    return calls_controller.list_calls(user, session, params, member_id)
+               member_id: Annotated[int | None, Query()] = None,
+               verdict: Annotated[Verdict | None, Query()] = None) -> Page[CallSummary]:
+    return calls_controller.list_calls(user, session, params, member_id, verdict)
 
 
 @router.get("/{call_id}", response_model=CallOut)

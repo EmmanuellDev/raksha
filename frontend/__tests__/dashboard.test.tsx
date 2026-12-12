@@ -92,3 +92,28 @@ describe("HomeScreen", () => {
     expect(screen.getByText("No active cover.")).toBeInTheDocument();
   });
 });
+
+describe("Scam Shield", () => {
+  it("measures loudness and keeps the newest meter readings", async () => {
+    const { levelOf, pushLevel } = await import("@/components/shield/level");
+    expect(levelOf(new Float32Array())).toBe(0);
+    expect(levelOf(new Float32Array([0.5, -0.5]))).toBe(1);
+    expect(levelOf(new Float32Array([0.1, -0.1]))).toBeCloseTo(0.4);
+    expect(pushLevel([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
+  });
+
+  it("asks the API for each verdict's total and shows past checks with their risk", async () => {
+    const { ShieldScreen } = await import("@/screens/ShieldScreen");
+    const api = fakeApi((path) => {
+      if (path.includes("verdict=scam")) return { ...page([]), total: 4 };
+      if (path.includes("verdict=")) return { ...page([]), total: 1 };
+      return page([call(9, "scam", 0.93, "2026-12-12T10:00:00Z")]);
+    });
+    renderWith(<ShieldScreen />, api);
+    await waitFor(() => expect(screen.getByText("93%")).toBeInTheDocument());
+    expect(screen.getByRole("radio", { name: /Ravi/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Record" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check this call" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByText("4")).toBeInTheDocument());
+  });
+});

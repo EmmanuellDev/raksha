@@ -2,6 +2,7 @@
 @import "../styles/tokens.css";
 @import "../styles/auth.css";
 @import "../styles/dash.css";
+@import "../styles/shield.css";
 
 html {
   color-scheme: dark;

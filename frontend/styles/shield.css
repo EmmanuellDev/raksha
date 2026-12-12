@@ -1,0 +1,120 @@
+/* Scam Shield: the call studio, the record button with its live meter, and the verdict gauge (tokens only). */
+@layer components {
+  .shield-studio {
+    background: radial-gradient(90% 60% at 100% 0%, color-mix(in oklab, var(--color-dusk-teal-500) 30%, transparent), transparent 65%),
+      color-mix(in oklab, var(--color-ink-900) 72%, transparent);
+  }
+
+  .shield-step {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-ember-300);
+    border: 1px solid color-mix(in oklab, var(--color-ember-300) 45%, transparent);
+  }
+
+  .shield-member {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--color-text-100) 12%, transparent);
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .shield-member:hover { border-color: color-mix(in oklab, var(--color-text-100) 30%, transparent); }
+  .shield-member-on,
+  .shield-member-on:hover {
+    border-color: var(--color-ember-500);
+    background: color-mix(in oklab, var(--color-ember-500) 14%, transparent);
+  }
+
+  /* The big record button: two soft rings breathe around it; while recording it turns danger red and pulses. */
+  .shield-mic {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 9999px;
+    color: var(--color-ink-950);
+    background: radial-gradient(circle at 35% 30%, var(--color-ember-300), var(--color-ember-600));
+    box-shadow: 0 16px 40px -12px color-mix(in oklab, var(--color-ember-500) 80%, transparent);
+    transition: scale 160ms ease, background 240ms ease;
+  }
+  .shield-mic:hover { scale: 1.04; }
+  .shield-mic:active { scale: 0.96; }
+  .shield-mic:disabled { opacity: 0.5; cursor: not-allowed; scale: 1; }
+  .shield-mic-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid color-mix(in oklab, var(--color-ember-300) 60%, transparent);
+    animation: shield-ring 2.8s ease-out infinite;
+    pointer-events: none;
+  }
+  .shield-mic-ring + .shield-mic-ring { animation-delay: 1.4s; }
+  .shield-mic-on {
+    color: var(--color-text-100);
+    background: radial-gradient(circle at 35% 30%, var(--color-danger-500), color-mix(in oklab, var(--color-danger-500) 60%, var(--color-ink-950)));
+    box-shadow: 0 16px 40px -12px color-mix(in oklab, var(--color-danger-500) 80%, transparent);
+  }
+  .shield-mic-on .shield-mic-ring { border-color: color-mix(in oklab, var(--color-danger-500) 70%, transparent); animation-duration: 1.4s; }
+  @keyframes shield-ring {
+    from { opacity: 0.9; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.6); }
+  }
+
+  .shield-level {
+    display: block;
+    width: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(to top, var(--color-ember-600), var(--color-ember-300));
+    transition: height 90ms linear;
+  }
+
+  .shield-dots { display: inline-flex; gap: 3px; }
+  .shield-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: shield-dot 900ms ease-in-out infinite;
+  }
+  .shield-dots i:nth-child(2) { animation-delay: 150ms; }
+  .shield-dots i:nth-child(3) { animation-delay: 300ms; }
+  @keyframes shield-dot { 50% { transform: translateY(-4px); opacity: 0.5; } }
+
+  .shield-row { transition: translate 180ms ease; }
+  .shield-row:hover { translate: 4px 0; }
+
+  /* Verdict: a tinted card and a ring that fills to the scam risk. */
+  .verdict-scam { --verdict: var(--color-danger-500); }
+  .verdict-suspicious { --verdict: var(--color-warn-500); }
+  .verdict-safe { --verdict: var(--color-safe-500); }
+  .verdict-card {
+    background: radial-gradient(80% 120% at 100% 50%, color-mix(in oklab, var(--verdict) 22%, transparent), transparent 70%),
+      color-mix(in oklab, var(--color-ink-900) 80%, transparent);
+  }
+  .verdict-ring {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, var(--color-ink-900) 78%, transparent 79%),
+      conic-gradient(var(--verdict) calc(var(--risk) * 1%), color-mix(in oklab, var(--color-text-100) 10%, transparent) 0);
+    animation: dash-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both 150ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shield-mic-ring, .shield-dots i, .verdict-ring { animation: none; }
+    .shield-mic, .shield-level, .shield-row, .shield-member { transition: none; }
+  }
+}

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { StatusBadge, VERDICT_TONE } from "@/components/StatusBadge";
 import type { Verdict } from "@/types/api";
 
@@ -20,13 +22,20 @@ export function VerdictCard({
   scamProbability: number;
   scamType: string | null;
 }) {
+  const percent = Math.round(scamProbability * 100);
   return (
-    <div data-testid="verdict" className={`@container rounded-3xl border-2 bg-ink-900 p-6 ${BORDER[verdict]}`}>
-      {/* Sized to the card so the longest word (SUSPICIOUS) always fits. */}
-      <p className="font-display text-[clamp(1.5rem,9cqw,3rem)] font-bold leading-tight">{WORD[verdict]}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-text-300">
-        <StatusBadge tone={VERDICT_TONE[verdict]} label={`${Math.round(scamProbability * 100)}% scam risk`} />
-        {verdict !== "safe" && label(scamType) && <span>Looks like: {label(scamType)}</span>}
+    <div data-testid="verdict" className={`verdict-card verdict-${verdict} @container flex items-center gap-6 rounded-3xl border-2 p-6 ${BORDER[verdict]}`}>
+      <div className="min-w-0 flex-1">
+        {/* Sized to the card so the longest word (SUSPICIOUS) always fits. */}
+        <p className="font-display text-[clamp(1.5rem,8cqw,3rem)] font-bold leading-tight">{WORD[verdict]}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-text-300">
+          <StatusBadge tone={VERDICT_TONE[verdict]} label={`${percent}% scam risk`} />
+          {verdict !== "safe" && label(scamType) && <span>Looks like: {label(scamType)}</span>}
+        </div>
+      </div>
+      {/* Risk gauge: the ring fills to the scam probability. */}
+      <div aria-hidden className="verdict-ring" style={{ "--risk": percent } as CSSProperties}>
+        <span className="font-display text-xl text-text-100">{percent}%</span>
       </div>
     </div>
   );

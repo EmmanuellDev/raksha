@@ -9,13 +9,13 @@ import type { CallSummary } from "@/types/api";
 export const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export function StatTile({ label, value, hint, href, featured = false, i }: {
-  label: string; value: string; hint: ReactNode; href: string; featured?: boolean; i: number;
+  label: string; value: string; hint: ReactNode; href?: string; featured?: boolean; i: number;
 }) {
   return (
-    <section className={`dash-card dash-in dash-lift flex flex-col gap-3 p-5 ${featured ? "dash-featured" : ""}`} style={order(i)}>
+    <section className={`dash-card dash-in ${href ? "dash-lift" : ""} flex flex-col gap-3 p-5 ${featured ? "dash-featured" : ""}`} style={order(i)}>
       <header className="flex items-center justify-between">
         <h2 className="text-sm text-text-300">{label}</h2>
-        <Link href={href} aria-label={`Open ${label}`} className="dash-arrow"><Icon name="arrow" className="h-4 w-4" /></Link>
+        {href && <Link href={href} aria-label={`Open ${label}`} className="dash-arrow"><Icon name="arrow" className="h-4 w-4" /></Link>}
       </header>
       <p className="font-display text-4xl text-text-100">{value}</p>
       <div className="text-xs text-text-300">{hint}</div>

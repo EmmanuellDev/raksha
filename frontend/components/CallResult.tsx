@@ -38,19 +38,21 @@ export function CallResult({ call }: { call: CallDetail }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <VerdictCard verdict={call.verdict} scamProbability={call.scam_probability} scamType={call.scam_type} />
-      <section className={`${panelClass} flex flex-col gap-3`}>
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="dash-in md:col-span-2">
+        <VerdictCard verdict={call.verdict} scamProbability={call.scam_probability} scamType={call.scam_type} />
+      </div>
+      <section className={`${panelClass} dash-in flex flex-col gap-3`}>
         <h3 className={headingClass}>What we heard</h3>
         <RegionalText>{call.explanation}</RegionalText>
         {call.warning_audio_file && <AudioPlayer file={call.warning_audio_file} label="Spoken warning" />}
       </section>
-      <section className={`${panelClass} flex flex-col gap-3`}>
+      <section className={`${panelClass} dash-in flex flex-col gap-3`}>
         <h3 className={headingClass}>Red flags</h3>
         <RedFlagList flags={call.red_flags} />
       </section>
       {call.verdict !== "safe" && (
-        <section className={`${panelClass} flex flex-col gap-3`}>
+        <section className={`${panelClass} dash-in flex flex-col gap-3 md:col-span-2`}>
           <h3 className={headingClass}>Report it</h3>
           {report ? (
             <>
