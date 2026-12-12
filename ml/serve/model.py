@@ -12,12 +12,12 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 class LoraLabelScorer:
-    def __init__(self, base_model: str, adapter_dir: str, device: str) -> None:
+    def __init__(self, base_model: str, adapter_dir: str, device: str, dtype: str) -> None:
         adapter = Path(adapter_dir)
         if not (adapter / "adapter_config.json").is_file():
             raise RuntimeError(f"RISK_ADAPTER_DIR has no adapter_config.json: {adapter}")
         tokenizer_source = adapter if (adapter / "tokenizer_config.json").is_file() else base_model
-        base = AutoModelForCausalLM.from_pretrained(base_model, dtype=torch.float32)
+        base = AutoModelForCausalLM.from_pretrained(base_model, dtype=getattr(torch, dtype))
         model = PeftModel.from_pretrained(base, str(adapter))
         self._init(AutoTokenizer.from_pretrained(tokenizer_source), model, device,
                    f"{base_model}+{adapter.parent.name}")

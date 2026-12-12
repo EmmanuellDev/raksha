@@ -20,4 +20,5 @@ class ServeSettings(BaseSettings):
     RISK_BASE_MODEL: str = Field(min_length=3)
     RISK_ADAPTER_DIR: str = Field(min_length=1)
     RISK_MODEL_DEVICE: Literal["cpu", "mps", "cuda"]
+    RISK_MODEL_DTYPE: Literal["float16", "bfloat16", "float32"]
     RISK_MODEL_PORT: int = Field(gt=0, lt=65536)
