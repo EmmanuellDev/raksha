@@ -31,6 +31,30 @@ class Settings(BaseSettings):
     RISK_MODEL_BASE_URL: str = Field(pattern=r"^https?://")
     PROVIDER_TIMEOUT_SECONDS: float = Field(gt=0)
 
+    GNANI_API_KEY: str = Field(min_length=1)
+    GNANI_BASE_URL: str = Field(pattern=r"^https?://")
+    GNANI_STT_MODEL: str = Field(min_length=1)
+    GNANI_STT_LANGUAGES: str = Field(min_length=1)
+    GNANI_TTS_MODEL: str = Field(min_length=1)
+    GNANI_TTS_VOICE: str = Field(min_length=1)
+
+    PRUNE_API_KEY: str = Field(min_length=1)
+    PRUNE_BASE_URL: str = Field(pattern=r"^https?://")
+    PRUNE_MODEL: str = Field(min_length=1)
+
+    AUDIO_MAX_BYTES: int = Field(gt=0)
+    AUDIO_ALLOWED_TYPES: Annotated[list[str], NoDecode]
+    AUDIO_STORAGE_DIR: str = Field(min_length=1)
+    AUDIO_RETENTION_DAYS: int = Field(ge=0)
+    AUDIO_MAX_SECONDS: int = Field(gt=0)
+    STT_CHUNK_SECONDS: int = Field(gt=0, le=30)  # Gnani's synchronous STT accepts at most 30 s per request
+    FFMPEG_PATH: str = Field(min_length=1)
+
+    SCAM_THRESHOLD: float = Field(gt=0, le=1)
+    SUSPICIOUS_THRESHOLD: float = Field(gt=0, le=1)
+    SAFETY_SCORE_PER_SCAM: float = Field(gt=0)
+    SAFETY_SCORE_MAX: float = Field(gt=0)
+
     FIREBASE_PROJECT_ID: str = Field(min_length=1)
     FIREBASE_SERVICE_ACCOUNT_PATH: str = Field(min_length=1)
 
@@ -39,6 +63,13 @@ class Settings(BaseSettings):
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @field_validator("AUDIO_ALLOWED_TYPES", mode="before")
+    @classmethod
+    def _split_audio_types(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [t.strip().lower() for t in value.split(",") if t.strip()]
         return value
 
     @field_validator("PAGE_SIZE_MAX")
@@ -56,6 +87,14 @@ class Settings(BaseSettings):
         if minimum is not None and value < minimum:
             raise ValueError("PIN_MAX_LENGTH must be >= PIN_MIN_LENGTH")
         return value
+
+    @model_validator(mode="after")
+    def _thresholds_ordered(self) -> "Settings":
+        if self.SUSPICIOUS_THRESHOLD >= self.SCAM_THRESHOLD:
+            raise ValueError("SUSPICIOUS_THRESHOLD must be below SCAM_THRESHOLD")
+        if self.STT_CHUNK_SECONDS > self.AUDIO_MAX_SECONDS:
+            raise ValueError("STT_CHUNK_SECONDS must not exceed AUDIO_MAX_SECONDS")
+        return self
 
     @model_validator(mode="after")
     def _samesite_none_needs_secure(self) -> "Settings":

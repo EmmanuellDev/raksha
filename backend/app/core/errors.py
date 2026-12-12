@@ -8,6 +8,8 @@ class ErrorCode(StrEnum):
     AUDIO_MISSING = "AUDIO_MISSING"
     AUDIO_UNSUPPORTED_FORMAT = "AUDIO_UNSUPPORTED_FORMAT"
     AUDIO_TOO_LARGE = "AUDIO_TOO_LARGE"
+    AUDIO_TOO_LONG = "AUDIO_TOO_LONG"
+    AUDIO_NO_SPEECH = "AUDIO_NO_SPEECH"
     FAMILY_NOT_FOUND = "FAMILY_NOT_FOUND"
     MEMBER_NOT_FOUND = "MEMBER_NOT_FOUND"
     CALL_NOT_FOUND = "CALL_NOT_FOUND"
@@ -50,6 +52,8 @@ CATALOGUE: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.AUDIO_MISSING: ErrorSpec(400, "No audio file was uploaded"),
     ErrorCode.AUDIO_UNSUPPORTED_FORMAT: ErrorSpec(415, "Audio format not supported"),
     ErrorCode.AUDIO_TOO_LARGE: ErrorSpec(413, "Audio exceeds the allowed size"),
+    ErrorCode.AUDIO_TOO_LONG: ErrorSpec(413, "Audio is longer than the allowed duration"),
+    ErrorCode.AUDIO_NO_SPEECH: ErrorSpec(422, "No speech was found in the recording"),
     ErrorCode.FAMILY_NOT_FOUND: ErrorSpec(404, _NOT_FOUND),
     ErrorCode.MEMBER_NOT_FOUND: ErrorSpec(404, _NOT_FOUND),
     ErrorCode.CALL_NOT_FOUND: ErrorSpec(404, _NOT_FOUND),

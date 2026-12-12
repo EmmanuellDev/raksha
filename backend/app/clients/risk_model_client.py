@@ -2,6 +2,7 @@
 import time
 
 import httpx
+from fastapi import Request
 from pydantic import ValidationError
 
 from app.core.errors import AppError, ErrorCode
@@ -37,3 +38,7 @@ class RiskModelClient:
     def _log(task: str, outcome: str, started: float, **fields: object) -> None:
         log.info("risk_model_call", task=task, outcome=outcome,
                  latency_ms=round((time.perf_counter() - started) * 1000), **fields)
+
+
+def get_risk_model_client(request: Request) -> RiskModelClient:
+    return request.app.state.risk_model_client

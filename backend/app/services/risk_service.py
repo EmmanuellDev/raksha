@@ -8,26 +8,32 @@ from app.services.risk_labels import SCAM_LABELS, TASK_SCAM_CALL
 # A SUSPICIOUS call counts half towards scam probability: it shows pressure or probing but no money demand yet.
 SUSPICIOUS_SCAM_WEIGHT = 0.5
 
-_SCAM_PREFIX, _SAFE_PREFIX, _SUSPICIOUS = "SCAM_", "SAFE_", "SUSPICIOUS"
+_SCAM_PREFIX, _SUSPICIOUS = "SCAM_", "SUSPICIOUS"
 
 
 class RiskService:
-    def __init__(self, client: RiskModelClient) -> None:
+    def __init__(self, client: RiskModelClient, scam_threshold: float, suspicious_threshold: float) -> None:
         self._client = client
+        self._scam_threshold = scam_threshold
+        self._suspicious_threshold = suspicious_threshold
 
     def score_call(self, transcript: str) -> CallRisk:
         result = self._checked(self._client.score(TASK_SCAM_CALL, transcript), SCAM_LABELS)
         probs = result.probabilities
         p_scam = sum(p for label, p in probs.items() if label.startswith(_SCAM_PREFIX))
-        p_safe = sum(p for label, p in probs.items() if label.startswith(_SAFE_PREFIX))
-        p_suspicious = probs.get(_SUSPICIOUS, 0.0)
-        verdict = max(((Verdict.SCAM, p_scam), (Verdict.SUSPICIOUS, p_suspicious), (Verdict.SAFE, p_safe)),
-                      key=lambda pair: pair[1])[0]
+        probability = min(1.0, p_scam + SUSPICIOUS_SCAM_WEIGHT * probs.get(_SUSPICIOUS, 0.0))
+        # Thresholds (from .env, tuned on the real-world set) decide the verdict rather than the top label group:
+        # the model's SUSPICIOUS class is weak (recall 0.40), so risky calls are judged on total scam probability.
+        if probability >= self._scam_threshold:
+            verdict = Verdict.SCAM
+        elif probability >= self._suspicious_threshold:
+            verdict = Verdict.SUSPICIOUS
+        else:
+            verdict = Verdict.SAFE
         scam_type = None
-        if verdict == Verdict.SCAM:
+        if verdict != Verdict.SAFE:
             top = max((label for label in probs if label.startswith(_SCAM_PREFIX)), key=probs.__getitem__)
             scam_type = top.removeprefix(_SCAM_PREFIX).lower()
-        probability = min(1.0, p_scam + SUSPICIOUS_SCAM_WEIGHT * p_suspicious)
         return CallRisk(verdict=verdict, scam_type=scam_type, scam_probability=probability,
                         label=result.label, model_id=result.model_id)
 
