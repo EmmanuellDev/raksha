@@ -3,6 +3,7 @@ import { createApiClient } from "@/lib/apiClient";
 import { createAuthApi } from "@/lib/authApi";
 import { loadConfig } from "@/lib/config";
 import { createAuthStore } from "@/store/authStore";
+import { createFamilyStore } from "@/store/familyStore";
 
 export const config = loadConfig();
 
@@ -12,3 +13,5 @@ export const api = createApiClient(config.apiBaseUrl, fetch, {
   getAccessToken: () => useAuthStore.getState().accessToken,
   refreshAccessToken: () => useAuthStore.getState().refresh(),
 });
+
+export const useFamilyStore = createFamilyStore(api);

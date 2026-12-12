@@ -26,6 +26,10 @@ export interface AppConfig {
   phoneCountryCode: string;
   pinMinLength: number;
   pinMaxLength: number;
+  /** Longest browser recording, in seconds. */
+  recordMaxSeconds: number;
+  /** Rows per page for every list. */
+  pageSize: number;
   firebase: FirebaseWebConfig;
 }
 
@@ -36,6 +40,8 @@ export function loadConfig(): AppConfig {
     phoneCountryCode: requireEnv("NEXT_PUBLIC_PHONE_COUNTRY_CODE", process.env.NEXT_PUBLIC_PHONE_COUNTRY_CODE),
     pinMinLength: requireInt("NEXT_PUBLIC_PIN_MIN_LENGTH", process.env.NEXT_PUBLIC_PIN_MIN_LENGTH),
     pinMaxLength: requireInt("NEXT_PUBLIC_PIN_MAX_LENGTH", process.env.NEXT_PUBLIC_PIN_MAX_LENGTH),
+    recordMaxSeconds: requireInt("NEXT_PUBLIC_RECORD_MAX_SECONDS", process.env.NEXT_PUBLIC_RECORD_MAX_SECONDS),
+    pageSize: requireInt("NEXT_PUBLIC_PAGE_SIZE", process.env.NEXT_PUBLIC_PAGE_SIZE),
     firebase: {
       apiKey: requireEnv("NEXT_PUBLIC_FIREBASE_API_KEY", process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: requireEnv("NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),

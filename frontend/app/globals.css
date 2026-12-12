@@ -1,11 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
 html {
   color-scheme: dark;
 }
@@ -13,11 +8,30 @@ html {
 body {
   background: var(--color-ink-950);
   color: var(--color-text-100);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
 }
 
+/* Hero: dusk sky, film grain on top (4%), dune curve drawn by <DuneCurve>. */
 .bg-dusk {
   background: var(--dusk-gradient);
+  position: relative;
+  isolation: isolate;
+}
+.bg-dusk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/grain.png");
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.font-display {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 :focus-visible {

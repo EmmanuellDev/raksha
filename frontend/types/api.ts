@@ -61,3 +61,131 @@ export interface LoginRequest {
   phone: string;
   pin: string;
 }
+
+export type MemberRole = "elder" | "earner";
+
+export interface Member {
+  id: number;
+  family_id: number;
+  name: string;
+  role: MemberRole;
+  phone: string | null;
+  occupation: string | null;
+  created_at: string;
+}
+
+export interface MemberCreate {
+  name: string;
+  role: MemberRole;
+  phone: string | null;
+  occupation: string | null;
+}
+
+export interface FamilyWithWallet extends Family {
+  wallet_balance: number;
+}
+
+export type Verdict = "scam" | "suspicious" | "safe";
+
+export interface RedFlag {
+  quote: string;
+  reason: string;
+}
+
+export interface CallSummary {
+  id: number;
+  member_id: number;
+  verdict: Verdict;
+  scam_type: string | null;
+  scam_probability: number;
+  created_at: string;
+}
+
+export interface CallDetail extends CallSummary {
+  transcript: string;
+  language: string;
+  red_flags: RedFlag[];
+  explanation: string;
+  audio_file: string | null;
+  warning_audio_file: string | null;
+}
+
+export interface Report {
+  id: number;
+  call_analysis_id: number;
+  complaint_text: string;
+  status: "draft" | "filed";
+  created_at: string;
+}
+
+export type PolicyType = "weather" | "scam_loss";
+export type PolicyStatus = "quoted" | "active" | "paid" | "expired" | "refused";
+export type RefusalReason =
+  | "REGION_NOT_SERVED"
+  | "PERIL_NOT_COVERED"
+  | "DUPLICATE_ACTIVE_POLICY"
+  | "OVER_INSURED"
+  | "UNAFFORDABLE"
+  | "EVENT_IMMINENT";
+
+export interface TriggerThreshold {
+  field?: string;
+  threshold?: number;
+  unit?: string;
+}
+
+export interface Policy {
+  id: number;
+  member_id: number;
+  type: PolicyType;
+  peril: string;
+  district: string;
+  coverage_amount: number;
+  weekly_premium: number;
+  discount_pct: number;
+  weekly_income: number;
+  trigger_threshold: TriggerThreshold;
+  status: PolicyStatus;
+  refusal_reason: RefusalReason | null;
+  quote_text: string;
+  audio_file: string | null;
+  activated_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface Payout {
+  id: number;
+  policy_id: number;
+  trigger_event_id: number;
+  amount: number;
+  audio_file: string | null;
+  created_at: string;
+}
+
+export type WalletTxType = "premium" | "payout" | "topup";
+
+export interface WalletTx {
+  id: number;
+  type: WalletTxType;
+  amount: number;
+  reference_id: number | null;
+  created_at: string;
+}
+
+export interface Balance {
+  family_id: number;
+  balance: number;
+}
+
+export interface TriggerResult {
+  district: string;
+  peril: string;
+  source: "open_meteo" | "simulated";
+  value: number | null;
+  threshold: number;
+  unit: string;
+  met: boolean;
+  event_id: number | null;
+  payouts: Payout[];
+}

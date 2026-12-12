@@ -5,5 +5,5 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": path.resolve(__dirname, ".") } },
-  test: { environment: "jsdom", include: ["__tests__/**/*.test.{ts,tsx}"] },
+  test: { environment: "jsdom", include: ["__tests__/**/*.test.{ts,tsx}"], setupFiles: ["./vitest.setup.ts"] },
 });
