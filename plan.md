@@ -176,6 +176,8 @@ Response shape: `{ "error": { "code", "message", "request_id" } }`.
 | `AUDIO_MISSING` | 400 | No audio file was uploaded |
 | `AUDIO_UNSUPPORTED_FORMAT` | 415 | Audio format not supported |
 | `AUDIO_TOO_LARGE` | 413 | Audio exceeds the allowed size |
+| `AUDIO_TOO_LONG` | 413 | Audio is longer than the allowed duration |
+| `AUDIO_NO_SPEECH` | 422 | No speech was found in the recording |
 | `FAMILY_NOT_FOUND` / `MEMBER_NOT_FOUND` / `CALL_NOT_FOUND` / `POLICY_NOT_FOUND` / `AUDIO_NOT_FOUND` | 404 | The requested resource was not found |
 | `AUTH_PHONE_NOT_VERIFIED` | 401 | Phone verification failed or expired |
 | `AUTH_INVALID_CREDENTIALS` | 401 | Incorrect phone number or PIN |
@@ -267,13 +269,14 @@ The frontend maps each `code` to a toast message, and unknown codes show the gen
 
 ## `.env` keys (no defaults in code)
 - Database: `DATABASE_URL`
-- Gnani: `GNANI_API_KEY`, `GNANI_BASE_URL`, `GNANI_STT_MODEL`, `GNANI_TTS_VOICE`
+- Gnani: `GNANI_API_KEY`, `GNANI_BASE_URL`, `GNANI_STT_MODEL`, `GNANI_STT_LANGUAGES`, `GNANI_TTS_MODEL`, `GNANI_TTS_VOICE`
 - Prune: `PRUNE_API_KEY`, `PRUNE_BASE_URL`, `PRUNE_MODEL`
 - Adaption (ml scripts only, `ml/.env`): `ADAPTION_API_KEY`, `ADAPTION_BASE_URL`, `ADAPTION_TIMEOUT_SECONDS`, `RISK_BASE_MODEL`, `RISK_ADAPTER_DIR`, `RISK_MODEL_PORT`
 - Risk model (backend): `RISK_MODEL_BASE_URL`, `PROVIDER_TIMEOUT_SECONDS`
 - Weather: `OPEN_METEO_BASE_URL`
 - Pagination: `PAGE_SIZE_DEFAULT`, `PAGE_SIZE_MAX`
-- Audio: `AUDIO_MAX_BYTES`, `AUDIO_ALLOWED_TYPES`, `AUDIO_STORAGE_DIR`
+- Audio: `AUDIO_MAX_BYTES`, `AUDIO_ALLOWED_TYPES`, `AUDIO_STORAGE_DIR`, `AUDIO_RETENTION_DAYS`, `AUDIO_MAX_SECONDS`, `STT_CHUNK_SECONDS` (≤ 30, Gnani's per-request limit), `FFMPEG_PATH`
+- Scam Shield: `SCAM_THRESHOLD`, `SUSPICIOUS_THRESHOLD` (verdict from total scam probability), `SAFETY_SCORE_PER_SCAM`, `SAFETY_SCORE_MAX`
 - Timeouts: `PROVIDER_TIMEOUT_SECONDS`
 - Pricing: `SAFETY_DISCOUNT_MAX_PCT`
 - App: `LOG_LEVEL`, `CORS_ORIGINS`
@@ -560,6 +563,17 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
   - `GET /audio/{file_id}`
   - `/families` and `/members` endpoints (paginated members)
 - Tests: success path with all providers mocked, each `AUDIO_*` error, the STT, LLM and TTS provider errors returning 502 or 504, 404s, pagination, and the safety-score increase.
+
+**Phase 5 result (backend done; branch `phase-5-scam-shield`):**
+- **Pipeline:** upload checked by file signature (not the declared type) → ffmpeg to 16 kHz mono WAV → Gnani STT in 28 s chunks (Gnani accepts at most 30 s per request; calls up to `AUDIO_MAX_SECONDS`) → risk model → verdict from `.env` thresholds (SCAM ≥ 0.6, SUSPICIOUS ≥ 0.3, provisional until the real-world set) → Prune red flags and explanation → Gnani TTS warning → one transaction. Any failure removes the stored files and saves nothing.
+- **Red flags are grounded:** a quote is kept only if it appears in the transcript (spacing and case ignored).
+- **Languages:** Odia families get Odia text and a Hindi voice (Gnani has no Odia TTS); Hindi and English families get their own language.
+- **Recordings** are deleted after `AUDIO_RETENTION_DAYS` (7) by `scripts/purge_audio.py`; the call record and spoken warning stay. Phase 8 schedules it daily.
+- **New:** migration `0002` (`audio_path` nullable, `explanation` column), `AUDIO_TOO_LONG` and `AUDIO_NO_SPEECH` errors, `POST /members`.
+- **Tests:** 240 backend tests pass (65 new).
+- **Live check** (synthesised Hindi calls, Odia family): digital-arrest scam → SCAM, `digital_arrest`, p 0.9999, 4 quoted red flags with Odia reasons; genuine SBI branch call → SAFE, p 0.008. About 4–6 s per call once warm (the first call after start took 13 s). Gnani returns mixed Devanagari and Latin script (e.g. "CBI मुंबई से inspector शर्मा"), which the model scored correctly. Complaint draft is reused on repeat. Logs carry provider latency and outcome, never keys, audio or transcript text.
+- **Fixed after the live check:** the first complaint draft invented a request for bank and Aadhaar details; the prompt now allows only demands found in the transcript.
+- **Still open:** the real-world transcript set (`ml/eval/realworld.jsonl`) and threshold tuning; the 3 human role-play recordings.
 
 ### Phase 6: Weather Cover, Scam-Loss Cover and wallet (about 3 hours)
 - Services:
