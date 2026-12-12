@@ -9,6 +9,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
+
 from common.adaption_api import AdaptionApi
 from common.labels import PERILS, PRICE_LABELS, SCAM_LABELS, TASK_PRICE_RISK, TASK_SCAM_CALL
 from common.settings import AdaptionSettings
@@ -105,7 +107,16 @@ def run(api: AdaptionApi) -> None:
                for job in JOBS}
     for name, dataset_id in started.items():
         print(f"started {name}: dataset_id={dataset_id}")
+    fetch(api, started)
+
+
+def fetch(api: AdaptionApi, started: dict[str, str]) -> None:
+    """Wait for already-created datasets and download them; spends nothing. Skips ones already on disk."""
     for name, dataset_id in started.items():
+        meta_path = RAW_DIR / f"{name}.meta.json"
+        if meta_path.exists() and json.loads(meta_path.read_text())["dataset_id"] == dataset_id:
+            print(f"{name}: already downloaded")
+            continue
         info = _wait(api, dataset_id, name)
         if info["status"] != "succeeded":
             raise SystemExit(f"{name} failed: {info.get('error_data')}")
@@ -117,7 +128,12 @@ def run(api: AdaptionApi) -> None:
 
 def _wait(api: AdaptionApi, dataset_id: str, name: str) -> dict:
     while True:
-        info = api.get_dataset(dataset_id)
+        try:
+            info = api.get_dataset(dataset_id)
+        except httpx.TransportError as exc:
+            print(f"{name}: network error ({type(exc).__name__}), retrying")
+            time.sleep(POLL_SECONDS)
+            continue
         progress = info.get("progress") or {}
         print(f"{name}: status={info['status']} {progress.get('percent', '?')}%")
         if info["status"] in DONE:
@@ -128,10 +144,18 @@ def _wait(api: AdaptionApi, dataset_id: str, name: str) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--confirm", action="store_true", help="actually create the datasets (spends credits)")
+    parser.add_argument("--resume", nargs="+", metavar="NAME=DATASET_ID",
+                        help="wait for and download datasets that already exist (spends nothing)")
     args = parser.parse_args()
     api = AdaptionApi(AdaptionSettings())  # type: ignore[call-arg]
     try:
-        run(api) if args.confirm else estimate(api)
+        if args.resume:
+            RAW_DIR.mkdir(parents=True, exist_ok=True)
+            fetch(api, dict(item.split("=", 1) for item in args.resume))
+        elif args.confirm:
+            run(api)
+        else:
+            estimate(api)
     finally:
         api.close()
 

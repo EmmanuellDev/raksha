@@ -54,13 +54,14 @@ PROFILE = RiskProfile(occupation="fisher", district="Puri", peril="cyclone", wee
 
 def test_price_band():
     risk = service("BAND_4", dist(PRICE_LABELS, BAND_4=0.7)).price_risk(PROFILE)
-    assert (risk.band, risk.is_refusal, risk.refusal_code) == (4, False, None)
+    assert risk.band == 4 and risk.label == "BAND_4"
     assert math.isclose(risk.confidence, 0.7)
 
 
-def test_price_refusal():
-    risk = service("REFUSE_UNAFFORDABLE", dist(PRICE_LABELS, REFUSE_UNAFFORDABLE=0.6)).price_risk(PROFILE)
-    assert risk.is_refusal and risk.refusal_code == "REFUSE_UNAFFORDABLE" and risk.band is None
+def test_price_rejects_retired_refusal_label():
+    probs = dict.fromkeys(PRICE_LABELS, 0.1) | {"REFUSE_UNAFFORDABLE": 0.5}
+    with pytest.raises(AppError):
+        service("REFUSE_UNAFFORDABLE", probs).price_risk(PROFILE)
 
 
 def test_labels_outside_contract_rejected():

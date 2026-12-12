@@ -42,12 +42,19 @@ def test_price_row_parses_and_normalises_fields():
     ({"enhanced_prompt": "no header", "enhanced_completion": "BAND_1"}, "no_task_header"),
     (scam_row(label="maybe"), "SCAM_CALL:bad_label"),
     (scam_row(transcript="short"), "SCAM_CALL:bad_transcript"),
+    (scam_row(transcript="Caller: ହେଲୋ, ମୁଁ ପୁଲିସ୍ ରୁ କହୁଛି । ଆପଣଙ୍କ ନାମରେ ଏକ ପାର୍ସଲ ମିଲିଛି ।"), "SCAM_CALL:bad_transcript"),
     ({"enhanced_prompt": PROFILE_PROMPT.replace("cyclone", "earthquake"), "enhanced_completion": "BAND_1"},
      "PRICE_RISK:bad_profile"),
 ])
 def test_bad_rows_rejected(row, reason):
     report = Report()
     assert clean([row], report) == [] and report.rejected[reason] == 1
+
+
+def test_refusal_rows_set_aside():
+    report = Report()
+    row = {"enhanced_prompt": PROFILE_PROMPT, "enhanced_completion": "REFUSE_OVER_INSURED"}
+    assert clean([row], report) == [] and report.set_aside_refusals == 1 and not report.rejected
 
 
 def test_duplicates_removed():

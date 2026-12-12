@@ -31,9 +31,8 @@ class CallRisk(BaseModel):
 
 
 class PriceRisk(BaseModel):
+    """Model risk band only; refusals (over-insured, unaffordable, certain loss, ...) are rules in policy_service."""
     label: str
-    is_refusal: bool
-    refusal_code: str | None
-    band: int | None = Field(default=None, ge=1, le=5)
+    band: int = Field(ge=1, le=5)
     confidence: float = Field(ge=0, le=1)
     model_id: str

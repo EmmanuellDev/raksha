@@ -5,9 +5,11 @@ One small fine-tuned model behind the backend's `RiskService`, used for two task
 | Task | Input | Labels |
 |---|---|---|
 | `SCAM_CALL` (Scam Shield) | Call transcript (Hindi, Hinglish, English) | `SCAM_DIGITAL_ARREST`, `SCAM_FAKE_KYC`, `SCAM_COURIER_CUSTOMS`, `SCAM_LOTTERY`, `SCAM_RELATIVE_IMPERSONATION`, `SUSPICIOUS`, `SAFE_BANK`, `SAFE_DELIVERY`, `SAFE_OTHER` |
-| `PRICE_RISK` (Weather Cover) | Occupation, district, peril, weekly income, cover amount | `BAND_1`–`BAND_5`, `REFUSE_OVER_INSURED`, `REFUSE_UNAFFORDABLE`, `REFUSE_CERTAIN_LOSS` |
+| `PRICE_RISK` (Weather Cover) | Occupation, district, peril, weekly income, cover amount | `BAND_1`–`BAND_5` (refusals are exact rules in the backend, see below) |
 
 The contract (labels and prompt templates) lives in `common/labels.py`. The backend keeps an identical copy at `backend/app/services/risk_labels.py`, and a test fails if the two differ.
+
+**Why pricing refusals aren't model labels.** The invented pricing data labelled refusals inconsistently. 253 rows had cover above 12 weeks of income, but only 6 were labelled `REFUSE_OVER_INSURED`, and some rows with that label had cover of only 1.2 weeks of income. Affordability is arithmetic that a 0.8B model does unreliably. So over-insured, unaffordable and certain-loss are exact rules in Phase 6 (`policy_service`, thresholds in `.env`). `prepare_dataset.py` sets those rows aside, and the model learns only the risk band.
 
 ## Pipeline (Adaption)
 1. **Data.** `generate_dataset.py` uses Adaption *Invent a Dataset* to create two instruction datasets: 800 scam-call rows and 700 pricing rows, about 150 credits. The full prompts are `SCAM_PROMPT` and `PRICE_PROMPT` in that file. Run it without `--confirm` to see the estimate only.

@@ -9,7 +9,7 @@ from app.services.risk_labels import PRICE_LABELS, SCAM_LABELS, TASK_PRICE_RISK,
 SUSPICIOUS_SCAM_WEIGHT = 0.5
 
 _SCAM_PREFIX, _SAFE_PREFIX, _SUSPICIOUS = "SCAM_", "SAFE_", "SUSPICIOUS"
-_BAND_PREFIX, _REFUSE_PREFIX = "BAND_", "REFUSE_"
+_BAND_PREFIX = "BAND_"
 
 
 class RiskService:
@@ -35,9 +35,7 @@ class RiskService:
     def price_risk(self, profile: RiskProfile) -> PriceRisk:
         result = self._checked(self._client.score(TASK_PRICE_RISK, profile.model_dump()), PRICE_LABELS)
         label = result.label
-        is_refusal = label.startswith(_REFUSE_PREFIX)
-        band = int(label.removeprefix(_BAND_PREFIX)) if label.startswith(_BAND_PREFIX) else None
-        return PriceRisk(label=label, is_refusal=is_refusal, refusal_code=label if is_refusal else None, band=band,
+        return PriceRisk(label=label, band=int(label.removeprefix(_BAND_PREFIX)),
                          confidence=result.probabilities[label], model_id=result.model_id)
 
     @staticmethod

@@ -1,9 +1,10 @@
 """Validate, clean and split the invented rows into train.jsonl (uploaded) and holdout.jsonl (kept local).
 
-  uv run python prepare_dataset.py
+  uv run python prepare_dataset.py [--accept-thin]
 
 Rows are re-rendered with the canonical templates in common/labels.py, so training prompts match serving prompts.
 """
+import argparse
 import json
 import random
 import re
@@ -15,6 +16,7 @@ from pathlib import Path
 from common.labels import (
     LABELS_BY_TASK,
     PERILS,
+    TASK_PRICE_RISK,
     TASK_SCAM_CALL,
     PriceProfile,
     render_price_prompt,
@@ -30,8 +32,12 @@ HOLDOUT_FRACTION = 0.15
 MIN_TRAIN_ROWS = 1000
 MIN_ROWS_PER_CLASS = 40
 MIN_TRANSCRIPT_CHARS = 40
+# Pricing refusals were dropped from the model (12 Dec): the generated labels did not follow the arithmetic, so
+# over-insured / unaffordable / certain-loss are exact rules in Phase 6's policy_service. Rows with them are set aside.
+RULE_REFUSAL_LABELS = ("REFUSE_OVER_INSURED", "REFUSE_UNAFFORDABLE", "REFUSE_CERTAIN_LOSS")
 
 _TASK_RE = re.compile(r"TASK:\s*([A-Z_]+)")
+_ODIA_SCRIPT_RE = re.compile("[\u0B00-\u0B7F]")  # Gnani STT can't transcribe Odia, so live transcripts never contain it
 _FIELD_RE = re.compile(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", re.M)
 
 
@@ -49,6 +55,7 @@ class Report:
     kept: int = 0
     duplicates: int = 0
     repaired_labels: int = 0
+    set_aside_refusals: int = 0
     rejected: Counter = field(default_factory=Counter)
 
 
@@ -69,7 +76,9 @@ def parse_scam(prompt: str) -> str | None:
     if not sep:
         return None
     transcript = rest.split("LABEL:")[0].strip()
-    return transcript if len(transcript) >= MIN_TRANSCRIPT_CHARS else None
+    if len(transcript) < MIN_TRANSCRIPT_CHARS or _ODIA_SCRIPT_RE.search(transcript):
+        return None
+    return transcript
 
 
 def parse_profile(prompt: str) -> PriceProfile | None:
@@ -97,6 +106,9 @@ def to_example(row: dict, report: Report) -> Example | None:
         report.rejected["no_task_header"] += 1
         return None
     task = match.group(1)
+    if task == TASK_PRICE_RISK and completion.strip().strip("\"'`.").upper() in RULE_REFUSAL_LABELS:
+        report.set_aside_refusals += 1
+        return None
     label = parse_label(task, completion, report)
     if label is None:
         report.rejected[f"{task}:bad_label"] += 1
@@ -168,6 +180,10 @@ def write_jsonl(path: Path, records: list[dict]) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--accept-thin", action="store_true",
+                        help="report classes under the per-class minimum as a warning instead of failing")
+    args = parser.parse_args()
     report = Report()
     examples = clean(read_raw(RAW_DIR), report)
     train, holdout = stratified_split(examples, HOLDOUT_FRACTION, SEED)
@@ -176,13 +192,16 @@ def main() -> int:
     counts = Counter(f"{e.task}:{e.label}" for e in examples)
     thin = thin_classes(examples)
     summary = {"rows_read": report.rows_read, "kept": report.kept, "duplicates": report.duplicates,
-               "repaired_labels": report.repaired_labels, "rejected": dict(report.rejected),
+               "repaired_labels": report.repaired_labels,
+               "set_aside_refusals": report.set_aside_refusals, "rejected": dict(report.rejected),
                "train_rows": len(train), "holdout_rows": len(holdout), "class_counts": dict(sorted(counts.items())),
                "thin_classes": thin}
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    if len(train) < MIN_TRAIN_ROWS or thin:
+    if thin and args.accept_thin:
+        print(f"WARNING: thin classes accepted: {thin}", file=sys.stderr)
+    if len(train) < MIN_TRAIN_ROWS or (thin and not args.accept_thin):
         print(f"NOT READY: need >= {MIN_TRAIN_ROWS} train rows and >= {MIN_ROWS_PER_CLASS} per class", file=sys.stderr)
         return 1
     print("READY for training")
