@@ -1,7 +1,8 @@
 """Generate the risk-model training data with Adaption "Invent a Dataset".
 
   uv run python generate_dataset.py            # estimate only: prints credits, creates nothing
-  uv run python generate_dataset.py --confirm  # creates both datasets, waits, downloads JSONL to data/raw/
+  uv run python generate_dataset.py --confirm  # creates the datasets, waits, downloads JSONL to data/raw/
+  --job NAME limits either to one dataset (e.g. --job raksha-scam-calls-asr for the speech-to-text-style top-up)
 """
 import argparse
 import json
@@ -86,6 +87,39 @@ Vary every field; keep numbers consistent with the label. Never put the label or
 """
 
 
+# Added 12 Dec after the real-world check: the first set used "Caller:/Receiver:" dialogues, but Gnani returns one
+# unlabelled stream of mostly the caller's words, and the model over-flagged ordinary calls in that form.
+ASR_PROMPT = f"""Create an instruction dataset for classifying phone calls received by families in Odisha, India.
+The transcript is what a speech-to-text system heard while the phone was on speaker: ONE unpunctuated stream of text,
+mostly the caller's words, with NO speaker labels, NO line breaks and NO punctuation except the odd question mark.
+
+Every row MUST have this exact shape.
+prompt:
+TASK: {TASK_SCAM_CALL}
+TRANSCRIPT:
+<one stream of 25 to 90 words as described above>
+completion: exactly one label from this list and nothing else: {", ".join(SCAM_LABELS)}
+
+Label meanings:
+- SCAM_DIGITAL_ARREST: poses as police, CBI, customs, TRAI or a court, claims a crime or "digital arrest", demands money, secrecy or a video call.
+- SCAM_FAKE_KYC: poses as a bank, telecom or electricity office; KYC/PAN/Aadhaar/bill problem; asks for OTP, card details, a payment or to install an app.
+- SCAM_COURIER_CUSTOMS: a parcel with drugs or contraband in the listener's name, or a fee to release a parcel.
+- SCAM_LOTTERY: a prize, lottery, KBC win or lucky draw that needs a fee or tax first.
+- SCAM_RELATIVE_IMPERSONATION: pretends to be a son, grandson or relative in an emergency asking for urgent UPI money.
+- SUSPICIOUS: an unknown caller probing for personal or bank details without asking for money yet.
+- SAFE_BANK: a genuine bank call (FD maturity, branch visit, loan status, card dispatched) that never asks for OTP, PIN, passwords or payment.
+- SAFE_DELIVERY: a genuine courier or food-delivery rider asking for the address, landmark, gate, or saying they are outside; may mention cash on delivery.
+- SAFE_OTHER: ordinary calls: family chatting, a school about a meeting, a doctor or clinic about an appointment, a gas or ration shop, a neighbour, a government helpline giving information.
+
+Class balance: about 55% SAFE rows (spread over the three SAFE labels), 10% SUSPICIOUS, 35% spread over the five SCAM labels.
+Make many SAFE calls sound urgent, informal or slightly pushy (a rider who can't find the house, a school asking a parent to come
+today, a son calling from a new number with no money request), so the classifier must look for real fraud demands, not tone.
+Language mix as speech-to-text writes it: about 40% Hindi in Devanagari with English words left in Latin script, 35% Hinglish in
+Latin script, 25% Indian English. Use Indian names, Indian banks (SBI, Bank of India, UCO, Odisha Gramya Bank), UPI, rupee amounts
+and Odisha places ({DISTRICTS}). Never put the label or any explanation inside the prompt.
+"""
+
+
 @dataclass(frozen=True)
 class Job:
     name: str
@@ -93,12 +127,14 @@ class Job:
     prompt: str
 
 
-JOBS = (Job("raksha-scam-calls", 800, SCAM_PROMPT), Job("raksha-loss-scenarios", 700, PRICE_PROMPT))
+JOBS = (Job("raksha-scam-calls", 800, SCAM_PROMPT), Job("raksha-loss-scenarios", 700, PRICE_PROMPT),
+        Job("raksha-scam-calls-asr", 600, ASR_PROMPT))
+ORIGINAL_JOBS = ("raksha-scam-calls", "raksha-loss-scenarios")
 
 
-def estimate(api: AdaptionApi) -> None:
+def estimate(api: AdaptionApi, jobs: tuple[Job, ...]) -> None:
     total = 0.0
-    for job in JOBS:
+    for job in jobs:
         body = api.invent(job.name, job.rows, job.prompt, estimate=True, idempotency_key=f"{job.name}-estimate")
         total += float(body.get("estimated_credits") or 0)
         print(f"{job.name}: rows={job.rows} estimated_credits={body.get('estimated_credits')} "
@@ -106,10 +142,10 @@ def estimate(api: AdaptionApi) -> None:
     print(f"TOTAL estimated_credits={total:g}  (nothing created; rerun with --confirm to spend)")
 
 
-def run(api: AdaptionApi) -> None:
+def run(api: AdaptionApi, jobs: tuple[Job, ...]) -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     started = {job.name: api.invent(job.name, job.rows, job.prompt, estimate=False, idempotency_key=job.name)["id"]
-               for job in JOBS}
+               for job in jobs}
     for name, dataset_id in started.items():
         print(f"started {name}: dataset_id={dataset_id}")
     fetch(api, started)
@@ -164,7 +200,9 @@ def main() -> None:
     parser.add_argument("--resume", nargs="+", metavar="NAME=DATASET_ID",
                         help="wait for and download datasets that already exist (spends nothing)")
     parser.add_argument("--grades", action="store_true", help="record Adaption quality grades (spends nothing)")
+    parser.add_argument("--job", choices=[job.name for job in JOBS], help="only this dataset")
     args = parser.parse_args()
+    jobs = tuple(j for j in JOBS if j.name == args.job) if args.job else tuple(j for j in JOBS if j.name in ORIGINAL_JOBS)
     api = AdaptionApi(AdaptionSettings())  # type: ignore[call-arg]
     try:
         if args.grades:
@@ -173,9 +211,9 @@ def main() -> None:
             RAW_DIR.mkdir(parents=True, exist_ok=True)
             fetch(api, dict(item.split("=", 1) for item in args.resume))
         elif args.confirm:
-            run(api)
+            run(api, jobs)
         else:
-            estimate(api)
+            estimate(api, jobs)
     finally:
         api.close()
 
