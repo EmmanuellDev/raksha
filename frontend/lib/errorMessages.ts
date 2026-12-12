@@ -42,6 +42,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   WEATHER_PROVIDER_ERROR: "Weather data is unavailable right now.",
   PROVIDER_TIMEOUT: "That took too long. Please try again.",
   DATABASE_UNAVAILABLE: SERVICE_DOWN,
+  RATE_LIMITED: "Too many tries in a short time. Please wait a minute and try again.",
   [GENERAL_ERROR_CODE]: "Something went wrong. Please try again.",
 };
 

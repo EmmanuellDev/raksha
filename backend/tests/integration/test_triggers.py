@@ -11,8 +11,8 @@ API = "/api/v1"
 
 @pytest.fixture
 def insured(auth_client, register, shield):
-    """A Puri family (Odia) with an active ₹10,000 cyclone policy for a fisherman (₹167 a week in April)
-    and ₹1,000 topped up, so ₹833 after the premium."""
+    """A Puri family (Odia) with an active ₹10,000 cyclone policy for a fisherman (₹151 a week in April)
+    and ₹1,000 topped up, so ₹849 after the premium."""
     def _make(phone="+919000000001", uid="uid-1", district="Puri"):
         body = register(phone=phone, uid=uid, family_name=f"F {uid}", district=district)
         headers = bearer(body["access_token"])
@@ -43,12 +43,12 @@ def test_simulated_cyclone_pays_once(auth_client, shield, insured):
     result = first.json()
     assert result["met"] and result["value"] == 85 and len(result["payouts"]) == 1
     payout = result["payouts"][0]
-    assert payout["amount"] == 10000 and balance(auth_client, f) == 10833
+    assert payout["amount"] == 10000 and balance(auth_client, f) == 10849
     notice = auth_client.get(f"{API}/audio/{payout['audio_file']}", headers=f["headers"])
     assert notice.status_code == 200 and shield.gnani.tts_languages[-1] == "hi-IN"
     assert auth_client.get(f"{API}/policies/{f['policy_id']}", headers=f["headers"]).json()["status"] == "paid"
     again = simulate(auth_client, f["headers"]).json()
-    assert again["met"] and again["payouts"] == [] and balance(auth_client, f) == 10833
+    assert again["met"] and again["payouts"] == [] and balance(auth_client, f) == 10849
     payouts = auth_client.get(f"{API}/payouts", headers=f["headers"]).json()
     assert payouts["total"] == 1
     ledger = auth_client.get(f"{API}/wallet/{f['family_id']}/transactions?page_size=1", headers=f["headers"]).json()
@@ -62,7 +62,7 @@ def test_below_threshold_other_place_and_other_peril_do_not_pay(auth_client, shi
         "unit": "km/h", "met": False, "event_id": None, "payouts": None}
     assert simulate(auth_client, f["headers"], district="Cuttack").json()["payouts"] == []
     assert simulate(auth_client, f["headers"], peril="heavy_rain").json()["payouts"] == []
-    assert balance(auth_client, f) == 833
+    assert balance(auth_client, f) == 849
 
 
 def test_expired_policy_is_not_paid(auth_client, shield, insured, db_session):
@@ -76,7 +76,7 @@ def test_expired_policy_is_not_paid(auth_client, shield, insured, db_session):
 def test_each_family_paid_once_per_event(auth_client, shield, insured):
     a, b = insured(), insured(phone="+919000000002", uid="uid-2")
     result = simulate(auth_client, a["headers"]).json()
-    assert len(result["payouts"]) == 2 and balance(auth_client, a) == balance(auth_client, b) == 10833
+    assert len(result["payouts"]) == 2 and balance(auth_client, a) == balance(auth_client, b) == 10849
     assert auth_client.get(f"{API}/payouts", headers=a["headers"]).json()["total"] == 1  # only its own
 
 
@@ -122,7 +122,7 @@ def test_payout_tts_failure_pays_nothing(auth_client, shield, insured):
     f = insured()
     shield.gnani.tts_error = ErrorCode.TTS_PROVIDER_ERROR
     assert simulate(auth_client, f["headers"]).status_code == 502
-    assert balance(auth_client, f) == 833
+    assert balance(auth_client, f) == 849
     shield.gnani.tts_error = None
     assert len(simulate(auth_client, f["headers"]).json()["payouts"]) == 1  # retried later, paid once
 

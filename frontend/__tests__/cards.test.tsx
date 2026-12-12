@@ -44,7 +44,7 @@ describe("QuoteCard", () => {
   it("shows price, cover, discount and trigger for a quote", () => {
     render(<QuoteCard policy={SAMPLE_QUOTE} playAudio={false} />);
     const card = screen.getByTestId("quote");
-    expect(card).toHaveTextContent("₹167");
+    expect(card).toHaveTextContent("₹151");
     expect(card).toHaveTextContent("₹10,000");
     expect(card).toHaveTextContent("6%");
     expect(card).toHaveTextContent("≥ 85 km/h");

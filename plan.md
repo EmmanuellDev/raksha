@@ -643,19 +643,20 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
   - **Fixed along the way:** red-flag reasons came back in Urdu script for an Odia family and the complaint called every member "elderly" (prompt rules tightened in `prompts.py`; re-run gave Odia reasons); the backend test suite could exhaust Postgres connections (each test's engine is now disposed); the open quote card now refreshes after a payout; "SUSPICIOUS" sizes to its card.
   - **Not yet tried:** a live browser microphone recording (it needs the microphone permission prompt clicked by a person); the WAV encoder is unit-tested.
 
-### Phase 8: Integration, deploy, security and demo data (about 3 hours; Sat night)
-- Full end-to-end run with real providers.
-- Fix integration bugs.
-- Check the logs: request_id, latency and provider outcomes present, no secrets or raw audio.
-- Deploy: backend and Postgres on Render, Railway or Fly, and the frontend on Vercel. Production env set from `.env`; CORS limited to the frontend domain.
-- **ArgosX:**
-  - Run the quick scan and the 3 Pro scans.
-  - Fix the findings (auth, headers, rate limits on login, upload validation).
-  - Rescan, then record the score and screenshots.
-- Demo data:
-  - Record 3 acted calls: a digital-arrest scam, a fake-KYC scam and a genuine bank call.
-  - Run `seed_demo.py` with the demo family (grandmother and fisherman son), wallet balance and district.
-- Use Prune in every LLM call, with the usage dashboard screenshot saved for the submission.
+### Phase 8: Integration, security and demo data (no deploy)
+Revised 12 Dec: deployment is not part of this phase. It happens last, after the whole web app is complete, and only with the user's approval (see "Deploy" below).
+- **Security headers.** API (`middleware/security_headers.py`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `CSP default-src 'none'; frame-ancestors 'none'`, `CORP same-site`, `Permissions-Policy`; HSTS only when `HSTS_ENABLED`. Frontend (`lib/securityHeaders.ts` via `next.config.ts`): a CSP naming only our API and the Google hosts Firebase phone sign-in needs (reCAPTCHA, Identity Toolkit), `blob:` media, `frame-ancestors 'none'`, `Permissions-Policy: microphone=(self)`. Next's App Router needs `'unsafe-inline'` for its bootstrap scripts; dev adds `'unsafe-eval'` and `ws:` for hot reload.
+- **Rate limits** (`core/rate_limit.py`, `routes/limits.py`): fixed windows in process memory. Login, register and refresh count per client IP and route; quote, call analysis and complaint drafting (they spend Gnani/Prune credits) per user and route. Over the limit → `RATE_LIMITED` (429) with `Retry-After`. Counts are per process, right for the single instance we'll run.
+- **Input limits:** `QUOTE_TEXT_MAX_CHARS` replaces a hardcoded 1000.
+- **New env keys:** `HSTS_ENABLED`, `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_AUTH_PER_WINDOW`, `RATE_LIMIT_EXPENSIVE_PER_WINDOW`, `QUOTE_TEXT_MAX_CHARS`.
+- **Result (12 Dec):**
+  - **Log leak fixed:** validation errors logged pydantic's `errors()`, which include the submitted values, so a malformed login logged the PIN. Now only the field and error type are logged (a test proves the old code leaked). `scripts/check_logs.py` fails on tokens, Bearer headers, phone numbers, PIN fields, cookies, Odia/Devanagari text, transcript/quote fields and audio bytes; the API and model-server logs of the full run pass.
+  - **Prompt fix:** for the genuine bank call Gemini once wrote Bengali words in Odia script. The family-language instruction now names the Odia language explicitly; the re-run gave proper Odia.
+  - **Demo calls** (`demo/calls/`, synthesised from `scripts.txt`): digital arrest → SCAM 100%, fake KYC → SCAM 100% (typed "fake kyc"), genuine SBI call → SAFE 1%; explanations and red-flag reasons in Odia.
+  - **Kalahandi back in pricing:** its 26-year history downloaded, the backtest re-run on all 10 districts (15/16 known disaster days still paid). Kalahandi: cyclone 0.45%, heavy rain 2.15%, heatwave 7.14% a week (63 heat-trigger weeks in 26 years, so in-season heat cover there is refused as unaffordable). Season factors moved slightly (April cyclone 3.1 → 2.8).
+  - **Live checks:** production build with the CSP on: signup renders, Google reCAPTCHA loads and a script from any other host is blocked; Scam Shield and a voice Cover quote work. `curl`: headers on API responses; the 11th login in a minute → 429 with `Retry-After`. Seed re-run: Behera family (Sabitri, elder; Ramesh, fisherman), ₹2,000.
+  - **Tests:** backend 359, frontend 72. ruff, ESLint, `tsc`, `next build` and the file-length check pass.
+  - **Still with the user:** a live microphone recording (Chrome's permission prompt), and the Prune usage-dashboard screenshot.
 
 ### Phase 9: Polish, documentation and submission (Sun 6–11 AM)
 - Final pass:
@@ -675,3 +676,12 @@ Revised 12 Dec after reading docs.adaptionlabs.ai. Details are in `ml/README.md`
   2. The fisherman gets a discounted cyclone quote and activates it.
   3. A simulated cyclone triggers the payout and the spoken notice.
 - Devfolio submission: description, tech stack, screenshots, video, repo link, live link. **Select every track** (Open, Gnani, Adaption, Prune, ArgosX, Graphify). **Submit by 11:00 AM**, an hour before the 12:00 PM deadline.
+
+### Deploy (after the user's approval; last)
+Only after the whole web app is complete and the user approves.
+- **Hosting:** to be chosen then (options considered: Railway + Vercel, Render + Vercel, Fly.io + Vercel).
+- **Risk model:** about 4.5 GB RAM; no free host runs it. Options: a cloud box with 8 GB (CPU, 10–30 s per check), a tunnel to the user's Mac, or Scam Shield shown only in the demo video.
+- **Production env:** `TRIGGER_SIMULATION_ENABLED=false`, `HSTS_ENABLED=true`, `REFRESH_COOKIE_SECURE=true` and `REFRESH_COOKIE_SAMESITE=none` (cross-site), `CORS_ORIGINS` = the frontend domain only, `NEXT_PUBLIC_API_BASE_URL` = the API's https URL. Rate limits assume one API instance.
+- **Audio storage:** needs a persistent volume (or object storage); `AUDIO_RETENTION_DAYS` purge via `scripts/purge_audio.py`.
+- **ArgosX:** quick scan and the 3 Pro scans of the live URL, fix findings, rescan, record the score and screenshots.
+- **Open-Meteo:** free for non-commercial use only; a commercial launch needs their paid plan.

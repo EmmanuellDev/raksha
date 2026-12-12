@@ -26,11 +26,11 @@ def price(district="Puri", peril="cyclone", occupation=None, coverage=10000, inc
 
 
 @pytest.mark.parametrize("district, peril, occupation, month, rate", [
-    ("Puri", "cyclone", None, 4, "1.395"),            # 0.45 x 3.1
-    ("Puri", "cyclone", "Fisherman", 4, "1.674"),     # x 1.2 exposure
+    ("Puri", "cyclone", None, 4, "1.260"),            # 0.45 x 2.8
+    ("Puri", "cyclone", "Fisherman", 4, "1.512"),     # x 1.2 exposure
     ("Puri", "cyclone", None, 12, "0.100"),           # no cyclones in December: the floor
     ("Balasore", "heavy_rain", None, 7, "5.610"),     # 1.70 x 3.3 in the monsoon
-    ("Mayurbhanj", "heatwave", "farm labourer", 4, "21.205"),  # 4.31 x 4.1 x 1.2: priced, then refused
+    ("Mayurbhanj", "heatwave", "farm labourer", 4, "20.171"),  # 4.31 x 3.9 x 1.2: priced, then refused
 ])
 def test_weekly_rate_is_base_times_season_times_exposure(district, peril, occupation, month, rate):
     assert pricing().weekly_rate_pct(district, peril, occupation, month) == Decimal(rate)
@@ -38,10 +38,10 @@ def test_weekly_rate_is_base_times_season_times_exposure(district, peril, occupa
 
 def test_premium_from_rate():
     result = price()
-    assert result.rate_pct == Decimal("1.395") and result.premium == 140 and result.refusal is None  # 139.5 rounds up
+    assert result.rate_pct == Decimal("1.260") and result.premium == 126 and result.refusal is None
 
 
-@pytest.mark.parametrize("score, discount, premium", [(0, 0, 140), (50, 10, 126), (100, 20, 112), (500, 20, 112)])
+@pytest.mark.parametrize("score, discount, premium", [(0, 0, 126), (50, 10, 113), (100, 20, 101), (500, 20, 101)])
 def test_safety_discount_applied_and_capped(score, discount, premium):
     result = price(score=score)
     assert result.discount_pct == discount and result.premium == premium
@@ -54,7 +54,7 @@ def test_premium_never_below_one_rupee():
 def test_refusals():
     assert price(coverage=16001, month=12).refusal == RefusalReason.OVER_INSURED
     assert price(coverage=16000, month=12).refusal is None  # 16 a week off-season
-    assert price(coverage=10000, income=2700).refusal == RefusalReason.UNAFFORDABLE  # 140 > 5% of 2700
+    assert price(coverage=10000, income=2500).refusal == RefusalReason.UNAFFORDABLE  # 126 > 5% of 2500
     assert price(district="Mayurbhanj", peril="heatwave", month=4).refusal == RefusalReason.UNAFFORDABLE
     service = pricing()
     assert service.area_refusal(PolicyType.WEATHER, "Delhi", "cyclone") == RefusalReason.REGION_NOT_SERVED
@@ -135,3 +135,9 @@ def test_every_refusal_has_all_languages():
             message = quote_text.refusal(language, reason, peril="cyclone", district="Puri", coverage=1, income=1,
                                          premium=1, max_coverage=1, covered_perils=["cyclone"])
             assert message.text and message.spoken and "{" not in message.text
+
+
+def test_kalahandi_priced_from_its_own_history():
+    assert pricing().weekly_rate_pct("Kalahandi", "heavy_rain", None, 7) == Decimal("7.095")  # 2.15 x 3.3
+    assert price(district="Kalahandi", peril="heatwave", month=5).refusal == RefusalReason.UNAFFORDABLE  # 7.14 x 5.0
+    assert price(district="Kalahandi", peril="heatwave", coverage=4000, month=12).premium == 4  # off-season floor

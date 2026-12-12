@@ -1,7 +1,11 @@
 """Prompts for the Prune LLM. Replies are JSON only; quotes must be copied exactly from the transcript."""
 import json
 
-LANGUAGE_NAMES = {"or": "Odia (in Odia script)", "hi": "Hindi (in Devanagari script)", "en": "simple English"}
+LANGUAGE_NAMES = {
+    "or": "the Odia language (ଓଡ଼ିଆ) in Odia script; not Bengali, Hindi or Urdu words written in Odia letters",
+    "hi": "Hindi (in Devanagari script)",
+    "en": "simple English",
+}
 SPOKEN_LANGUAGE_NAMES = {"hi-IN": "Hindi (in Devanagari script)", "en-IN": "simple English"}
 
 EXPLAIN_SYSTEM = """You help elderly people in Odisha, India, understand whether a phone call was a fraud.

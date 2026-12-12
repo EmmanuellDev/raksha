@@ -3,10 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile, status
 
 from app.controllers import policies_controller
+from app.core.errors import AppError, ErrorCode
 from app.core.pagination import Page, PageParamsDep
 from app.middleware.auth import CurrentUser
 from app.models.enums import PolicyStatus
 from app.routes.cover_deps import Ctx, Gnani, Prune, Weather
+from app.routes.limits import ExpensiveLimit
 from app.schemas.policy import PolicyOut
 
 router = APIRouter(prefix="/policies", tags=["policies"])
@@ -14,9 +16,11 @@ router = APIRouter(prefix="/policies", tags=["policies"])
 
 @router.post("/quote", response_model=PolicyOut, status_code=status.HTTP_201_CREATED)
 def quote(request: Request, ctx: Ctx, user: CurrentUser, gnani: Gnani, prune: Prune, weather: Weather,
-          member_id: Annotated[int, Form()], text: Annotated[str | None, Form(max_length=1000)] = None,
+          _: ExpensiveLimit, member_id: Annotated[int, Form()], text: Annotated[str | None, Form()] = None,
           audio: Annotated[UploadFile | None, File()] = None) -> PolicyOut:
     """A refused quote is still 201: the policy is saved with status refused and a refusal_reason."""
+    if text is not None and len(text) > ctx.settings.QUOTE_TEXT_MAX_CHARS:
+        raise AppError(ErrorCode.VALIDATION_ERROR, "quote text too long")
     data = audio.file.read(ctx.settings.AUDIO_MAX_BYTES + 1) if audio is not None else None
     return policies_controller.quote(ctx, user, member_id, text, data, gnani, prune, weather,
                                      request.app.state.ffmpeg_client)

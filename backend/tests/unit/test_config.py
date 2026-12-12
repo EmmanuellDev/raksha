@@ -22,7 +22,8 @@ VALID = {"DATABASE_URL": "postgresql+psycopg://u@h/db", "LOG_LEVEL": "INFO",
          "PRICING_CONFIG_PATH": "config/pricing.json", "SAFETY_DISCOUNT_MAX_PCT": "20",
          "SAFETY_DISCOUNT_PCT_PER_POINT": "0.2", "MAX_COVER_WEEKS_OF_INCOME": "4", "MAX_PREMIUM_PCT_OF_INCOME": "5",
          "IMMINENT_FORECAST_DAYS": "3", "POLICY_TERM_DAYS": "7", "WALLET_TOPUP_MAX": "5000",
-         "TRIGGER_SIMULATION_ENABLED": "true"}
+         "TRIGGER_SIMULATION_ENABLED": "true", "HSTS_ENABLED": "false", "RATE_LIMIT_WINDOW_SECONDS": "60",
+         "RATE_LIMIT_AUTH_PER_WINDOW": "10", "RATE_LIMIT_EXPENSIVE_PER_WINDOW": "10", "QUOTE_TEXT_MAX_CHARS": "1000"}
 
 
 def _build(monkeypatch, values: dict) -> Settings:

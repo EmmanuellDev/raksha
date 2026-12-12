@@ -40,6 +40,7 @@ class ErrorCode(StrEnum):
     DATABASE_UNAVAILABLE = "DATABASE_UNAVAILABLE"
     ROUTE_NOT_FOUND = "ROUTE_NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
+    RATE_LIMITED = "RATE_LIMITED"
     RAKSHA_INTERNAL_ERROR = "RAKSHA_INTERNAL_ERROR"
 
 
@@ -90,6 +91,7 @@ CATALOGUE: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.DATABASE_UNAVAILABLE: ErrorSpec(503, "The database is unavailable"),
     ErrorCode.ROUTE_NOT_FOUND: ErrorSpec(404, "This endpoint does not exist"),
     ErrorCode.METHOD_NOT_ALLOWED: ErrorSpec(405, "This method is not allowed here"),
+    ErrorCode.RATE_LIMITED: ErrorSpec(429, "Too many requests. Please wait a moment and try again."),
     ErrorCode.RAKSHA_INTERNAL_ERROR: ErrorSpec(500, "Something went wrong. Please try again."),
 }
 
@@ -97,10 +99,11 @@ CATALOGUE: dict[ErrorCode, ErrorSpec] = {
 class AppError(Exception):
     """Raised by services for any expected failure; mapped to HTTP by the error handlers."""
 
-    def __init__(self, code: ErrorCode, detail: str | None = None) -> None:
+    def __init__(self, code: ErrorCode, detail: str | None = None, retry_after: int | None = None) -> None:
         super().__init__(detail or code.value)
         self.code = code
         self.detail = detail
+        self.retry_after = retry_after  # seconds; sent as Retry-After
 
     @property
     def status(self) -> int:

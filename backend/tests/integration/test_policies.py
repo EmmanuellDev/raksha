@@ -31,9 +31,9 @@ def test_text_quote_odia_family(auth_client, shield, fam):
     response = quote(auth_client, f)
     assert response.status_code == 201, response.text
     policy = response.json()
-    assert policy["status"] == "quoted" and policy["weekly_premium"] == 167 and policy["district"] == "Puri"
+    assert policy["status"] == "quoted" and policy["weekly_premium"] == 151 and policy["district"] == "Puri"
     assert policy["trigger_threshold"] == {"field": "wind_gusts_10m_max", "threshold": 85.0, "unit": "km/h"}
-    assert "ବାତ୍ୟା" in policy["quote_text"] and "₹167" in policy["quote_text"]
+    assert "ବାତ୍ୟା" in policy["quote_text"] and "₹151" in policy["quote_text"]
     assert shield.gnani.tts_languages == ["hi-IN"]
     assert shield.weather.calls[0][3] == 3  # forecast checked over IMMINENT_FORECAST_DAYS
     audio = auth_client.get(f"{API}/audio/{policy['audio_file']}", headers=f["headers"])
@@ -54,7 +54,7 @@ def test_discount_from_safety_score(auth_client, shield, fam, db_session):
     db_session.get(Family, f["family_id"]).safety_score = 50
     db_session.commit()
     policy = quote(auth_client, f).json()
-    assert policy["discount_pct"] == 10 and policy["weekly_premium"] == 151
+    assert policy["discount_pct"] == 10 and policy["weekly_premium"] == 136
 
 
 @pytest.mark.parametrize("reply, reason", [
@@ -62,7 +62,7 @@ def test_discount_from_safety_score(auth_client, shield, fam, db_session):
      "PERIL_NOT_COVERED"),
     ({"policy_type": "weather", "peril": "cyclone", "coverage_amount": 50000, "weekly_income": 4000}, "OVER_INSURED"),
     ({"policy_type": "weather", "peril": "cyclone", "coverage_amount": 8000, "weekly_income": 2000},
-     "UNAFFORDABLE"),  # within 4 weeks of income, but 134 a week is over 5% of 2000
+     "UNAFFORDABLE"),  # within 4 weeks of income, but 121 a week is over 5% of 2000
 ])
 def test_refusals_are_saved_not_errors(auth_client, shield, fam, reply, reason):
     shield.prune.quote_reply = reply
@@ -126,9 +126,9 @@ def test_activate_debits_wallet_once(auth_client, shield, fam):
     again = auth_client.post(f"{API}/policies/{policy_id}/activate", headers=f["headers"])
     assert again.json()["error"]["code"] == ErrorCode.POLICY_INVALID_STATE
     family = auth_client.get(f"{API}/families/{f['family_id']}", headers=f["headers"]).json()
-    assert family["wallet_balance"] == 833
+    assert family["wallet_balance"] == 849
     ledger = auth_client.get(f"{API}/wallet/{f['family_id']}/transactions", headers=f["headers"]).json()
-    assert [(t["type"], t["amount"]) for t in ledger["items"]] == [("premium", -167), ("topup", 1000)]
+    assert [(t["type"], t["amount"]) for t in ledger["items"]] == [("premium", -151), ("topup", 1000)]
     assert quote(auth_client, f).json()["refusal_reason"] == "DUPLICATE_ACTIVE_POLICY"
 
 

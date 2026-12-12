@@ -11,6 +11,7 @@ from app.controllers.calls_controller import Providers
 from app.core.database import get_db
 from app.core.pagination import Page, PageParamsDep
 from app.middleware.auth import CurrentUser
+from app.routes.limits import ExpensiveLimit
 from app.schemas.call import CallOut, CallSummary, ReportOut
 
 router = APIRouter(prefix="/calls", tags=["calls"])
@@ -18,7 +19,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post("/analyze", response_model=CallOut, status_code=status.HTTP_201_CREATED)
-def analyze_call(request: Request, user: CurrentUser, session: DbSession,
+def analyze_call(request: Request, user: CurrentUser, session: DbSession, _: ExpensiveLimit,
                  gnani: Annotated[GnaniClient, Depends(get_gnani_client)],
                  prune: Annotated[PruneClient, Depends(get_prune_client)],
                  risk_model: Annotated[RiskModelClient, Depends(get_risk_model_client)],
@@ -42,6 +43,6 @@ def get_call(call_id: int, user: CurrentUser, session: DbSession) -> CallOut:
 
 
 @router.post("/{call_id}/report", response_model=ReportOut)
-def report_call(call_id: int, user: CurrentUser, session: DbSession,
+def report_call(call_id: int, user: CurrentUser, session: DbSession, _: ExpensiveLimit,
                 prune: Annotated[PruneClient, Depends(get_prune_client)]) -> ReportOut:
     return calls_controller.report(call_id, user, session, prune)
