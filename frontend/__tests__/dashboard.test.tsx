@@ -56,6 +56,8 @@ describe("shell", () => {
     render(<SideRail onLogout={onLogout} />);
     expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("navigation", { name: "Sections" })).toHaveClass("dash-rail");
+    expect(screen.getByText("Scam Shield")).toHaveClass("dash-rail-label");
     screen.getByRole("button", { name: "Log out" }).click();
     expect(onLogout).toHaveBeenCalled();
   });
