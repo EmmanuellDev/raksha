@@ -53,6 +53,25 @@ def grounded_red_flags(raw: object, transcript: str) -> list[dict]:
     return flags[:MAX_RED_FLAGS]
 
 
+def grounded_demands(raw: object, transcript: str) -> list[dict]:
+    """Caller demands from Prune's check, kept only with a known kind and a quote found in the transcript."""
+    if not isinstance(raw, list):
+        return []
+    haystack = _normalise(transcript)
+    return [{"quote": item["quote"].strip(), "kind": item["kind"]} for item in raw
+            if isinstance(item, dict) and item.get("kind") in prompts.DEMAND_KINDS
+            and isinstance(item.get("quote"), str) and item["quote"].strip()
+            and _normalise(item["quote"]) in haystack]
+
+
+def checked_verdict(model_verdict: Verdict, has_demand: bool) -> Verdict:
+    """Second check on the model (which over-flags everyday calls on real transcripts): a call where the caller asked
+    for nothing a fraudster asks for drops one level. Scams always contain such a demand, so they still alert."""
+    if has_demand:
+        return model_verdict
+    return {Verdict.SCAM: Verdict.SUSPICIOUS, Verdict.SUSPICIOUS: Verdict.SAFE}.get(model_verdict, model_verdict)
+
+
 @dataclass
 class ScamShieldService:
     members: MemberService
@@ -82,7 +101,8 @@ class ScamShieldService:
             transcript = self.voice.transcribe(wav)
             if not transcript.text:
                 raise AppError(ErrorCode.AUDIO_NO_SPEECH)
-            risk = self.risk.score_call(transcript.text)
+            model_risk = self.risk.score_call(transcript.text)
+            risk = self._checked(transcript.text, model_risk)
             explained = self._explain(transcript.text, risk, family.preferred_language)
             warning_file = self.storage.save(self.voice.speak(explained.spoken_warning, family.preferred_language),
                                              "wav").filename
@@ -99,17 +119,29 @@ class ScamShieldService:
             self.storage.delete(upload.filename)
             self.storage.delete(warning_file)
             raise
-        log.info("call_analyzed", call_id=call.id, verdict=risk.verdict.value, scam_type=risk.scam_type,
+        log.info("call_analyzed", call_id=call.id, verdict=risk.verdict.value, model_verdict=model_risk.verdict.value,
+                 scam_type=risk.scam_type,
                  red_flags=len(explained.red_flags), language=transcript.language,
                  latency_ms=round((time.perf_counter() - started) * 1000))
         return call
+
+    def _checked(self, transcript: str, risk: CallRisk) -> CallRisk:
+        if risk.verdict == Verdict.SAFE:
+            return risk
+        reply = self.prune.complete_json(prompts.CHECK_SYSTEM, prompts.check_user_message(transcript),
+                                         operation="check")
+        verdict = checked_verdict(risk.verdict, bool(grounded_demands(reply.get("demands"), transcript)))
+        if verdict == risk.verdict:
+            return risk
+        return risk.model_copy(update={"verdict": verdict, "scam_type": None if verdict == Verdict.SAFE
+                                       else risk.scam_type})
 
     def _explain(self, transcript: str, risk: CallRisk, family_language: str) -> Explanation:
         spoken_language = TTS_LANGUAGE[family_language]
         reply = self.prune.complete_json(
             prompts.EXPLAIN_SYSTEM,
-            prompts.explain_user_message(transcript, risk.verdict.value, risk.scam_type, risk.scam_probability,
-                                         family_language, spoken_language),
+            prompts.explain_user_message(transcript, risk.verdict.value, risk.scam_type, family_language,
+                                         spoken_language),
             operation="explain")
         explanation, spoken = reply.get("explanation"), reply.get("spoken_warning")
         if not isinstance(explanation, str) or not explanation.strip() or not isinstance(spoken, str) \

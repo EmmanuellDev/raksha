@@ -32,3 +32,20 @@ def test_safety_score_rises_and_caps():
     service = SafetyScoreService(per_scam=5, maximum=100)
     assert service.record_scam_caught(family) == Decimal("100")
     assert service.record_scam_caught(family) == Decimal("100")
+
+
+def test_demands_are_grounded_and_typed():
+    from app.services.scam_shield_service import grounded_demands
+    raw = [{"quote": "OTP bataiye", "kind": "secret_code"}, {"quote": "OTP bataiye", "kind": "vibes"},
+           {"quote": "send money", "kind": "money"}, {"kind": "money"}, "junk"]
+    assert grounded_demands(raw, TRANSCRIPT) == [{"quote": "OTP bataiye", "kind": "secret_code"}]
+    assert grounded_demands(None, TRANSCRIPT) == []
+
+
+def test_checked_verdict_drops_one_level_without_demand():
+    from app.models.enums import Verdict
+    from app.services.scam_shield_service import checked_verdict
+    assert checked_verdict(Verdict.SCAM, False) == Verdict.SUSPICIOUS
+    assert checked_verdict(Verdict.SUSPICIOUS, False) == Verdict.SAFE
+    assert checked_verdict(Verdict.SAFE, False) == Verdict.SAFE
+    assert checked_verdict(Verdict.SCAM, True) == Verdict.SCAM

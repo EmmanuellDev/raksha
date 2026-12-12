@@ -136,12 +136,14 @@ class FakePrune:
                           {"quote": "invented quote not in the call", "reason": "made up"}],
             "explanation": "Yeh ek digital arrest fraud call hai.", "spoken_warning": "Saavdhan, yeh fraud hai."}
         self.complaint_reply = {"complaint": "I received a fraud call claiming to be from the CBI."}
+        self.check_reply = {"demands": [{"quote": "Abhi 50,000 rupaye transfer karo", "kind": "money"}]}
 
     def complete_json(self, system: str, user: str, operation: str) -> dict:
         self.calls.append((operation, user))
         if self.error:
             raise AppError(self.error)
-        return dict(self.explain_reply if operation == "explain" else self.complaint_reply)
+        replies = {"explain": self.explain_reply, "check": self.check_reply, "complaint": self.complaint_reply}
+        return dict(replies[operation])
 
 
 class FakeRiskModel:

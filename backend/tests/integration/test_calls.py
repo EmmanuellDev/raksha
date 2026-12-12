@@ -33,7 +33,9 @@ def test_analyze_scam_call_end_to_end(auth_client, shield, family):
                                   "reason": "Police never arrest anyone by phone."}]
     assert call["explanation"] and call["language"] == "hi-IN"
     assert shield.gnani.tts_languages == ["hi-IN"]  # Odia family: Odia text, Hindi voice
-    assert '"family_language": "Odia (in Odia script)"' in shield.prune.calls[0][1]
+    explain = dict(shield.prune.calls)["explain"]
+    assert '"family_language": "Odia (in Odia script)"' in explain and '"verdict": "scam"' in explain
+    assert [op for op, _ in shield.prune.calls] == ["check", "explain"]
     for key in ("audio_file", "warning_audio_file"):
         audio = auth_client.get(f"{API}/audio/{call[key]}", headers=family["headers"])
         assert audio.status_code == 200 and audio.content[:4] == b"RIFF"
@@ -52,6 +54,29 @@ def test_safe_call_has_no_red_flags_and_no_score(auth_client, shield, family):
 def test_suspicious_band(auth_client, shield, family):
     shield.risk.p_scam = 0.45
     assert analyze(auth_client, family).json()["verdict"] == "suspicious"
+
+
+@pytest.mark.parametrize("p_scam, demands, verdict", [
+    (0.95, [], "suspicious"),                                           # no demand: scam drops to suspicious
+    (0.45, [], "safe"),                                                 # no demand: suspicious drops to safe
+    (0.95, [{"quote": "something never said", "kind": "money"}], "suspicious"),   # ungrounded quote ignored
+    (0.95, [{"quote": "Abhi 50,000 rupaye transfer karo", "kind": "weather"}], "suspicious"),  # unknown kind
+    (0.45, [{"quote": "Aap digital arrest mein hain", "kind": "secrecy"}], "suspicious"),
+])
+def test_demand_check_adjusts_verdict(auth_client, shield, family, p_scam, demands, verdict):
+    shield.risk.p_scam = p_scam
+    shield.prune.check_reply = {"demands": demands}
+    call = analyze(auth_client, family).json()
+    assert call["verdict"] == verdict
+    assert (call["scam_type"] is None) == (verdict == "safe")
+    fam = auth_client.get(f"{API}/families/{family['family_id']}", headers=family["headers"]).json()
+    assert fam["safety_score"] == 0  # only a confirmed SCAM raises the score
+
+
+def test_safe_model_verdict_skips_the_check(auth_client, shield, family):
+    shield.risk.p_scam = 0.05
+    analyze(auth_client, family)
+    assert [op for op, _ in shield.prune.calls] == ["explain"]
 
 
 def test_long_call_is_transcribed_in_chunks(auth_client, shield, family):
