@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { AuthGuard } from "@/components/AuthGuard";
 import { OtpInput } from "@/components/OtpInput";
 import { PinInput } from "@/components/PinInput";
+import { SignedIn } from "@/components/SignedIn";
 import type { AuthState, AuthStatus } from "@/store/authStore";
 
 const replace = vi.fn();
@@ -47,24 +48,27 @@ describe("AuthGuard", () => {
     });
     expect(bootstrap).toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith("/login");
-    expect(screen.queryByText("secret")).toBeNull();
   });
 
-  it("shows children when authenticated", async () => {
-    const { store } = fakeAuth("authenticated");
-    await act(async () => {
-      render(<AuthGuard useAuth={store} loginPath="/login"><p>secret</p></AuthGuard>);
-    });
-    expect(screen.getByText("secret")).toBeTruthy();
-    expect(replace).not.toHaveBeenCalled();
-  });
-
-  it("waits while the session is unknown", async () => {
+  it("always renders its children so Next.js can validate the segment", async () => {
     const { store } = fakeAuth("unknown");
     await act(async () => {
-      render(<AuthGuard useAuth={store} loginPath="/login"><p>secret</p></AuthGuard>);
+      render(<AuthGuard useAuth={store} loginPath="/login"><p>child</p></AuthGuard>);
     });
+    expect(screen.getByText("child")).toBeTruthy();
+  });
+
+});
+
+describe("SignedIn", () => {
+  it("shows children when authenticated", () => {
+    render(<SignedIn useAuth={fakeAuth("authenticated").store}><p>secret</p></SignedIn>);
+    expect(screen.getByText("secret")).toBeTruthy();
+  });
+
+  it.each(["unknown", "anonymous"] as const)("hides children when %s", (status) => {
+    render(<SignedIn useAuth={fakeAuth(status).store}><p>secret</p></SignedIn>);
+    expect(screen.queryByText("secret")).toBeNull();
     expect(screen.getByText(/Checking your session/)).toBeTruthy();
-    expect(replace).not.toHaveBeenCalled();
   });
 });

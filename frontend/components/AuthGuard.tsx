@@ -5,13 +5,18 @@ import { useEffect, type ReactNode } from "react";
 
 import type { AuthState } from "@/store/authStore";
 
+export type UseAuth = <T>(selector: (s: AuthState) => T) => T;
+
 interface AuthGuardProps {
-  useAuth: <T>(selector: (s: AuthState) => T) => T;
+  useAuth: UseAuth;
   loginPath: string;
   children: ReactNode;
 }
 
-/** Restores the session from the refresh cookie, then shows children or sends the user to the login page. */
+/**
+ * Layout-level guard: restores the session from the refresh cookie and sends a signed-out user to the login page.
+ * It always renders {children} (Next.js validates every segment); pages gate their own content with <SignedIn>.
+ */
 export function AuthGuard({ useAuth, loginPath, children }: AuthGuardProps) {
   const router = useRouter();
   const status = useAuth((s) => s.status);
@@ -25,8 +30,5 @@ export function AuthGuard({ useAuth, loginPath, children }: AuthGuardProps) {
     if (status === "anonymous") router.replace(loginPath);
   }, [status, router, loginPath]);
 
-  if (status !== "authenticated") {
-    return <p className="p-8 text-text-500">Checking your session…</p>;
-  }
   return <>{children}</>;
 }

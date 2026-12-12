@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { SignedIn } from "@/components/SignedIn";
 import { secondaryButtonClass } from "@/components/ui";
 import { describeError } from "@/lib/describeError";
 import { api, useAuthStore } from "@/lib/session";
@@ -11,6 +12,14 @@ import type { HealthStatus } from "@/types/api";
 type Health = { kind: "loading" } | { kind: "ok"; health: HealthStatus } | { kind: "error"; message: string };
 
 export default function Home() {
+  return (
+    <SignedIn useAuth={useAuthStore}>
+      <Dashboard />
+    </SignedIn>
+  );
+}
+
+function Dashboard() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const family = useAuthStore((s) => s.family);
