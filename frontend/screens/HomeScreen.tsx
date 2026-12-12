@@ -20,8 +20,11 @@ export function HomeScreen() {
   const active = usePaged<Policy>("/policies", "status=active");
   const calls = usePaged<CallSummary>("/calls");
   const payouts = usePaged<Payout>("/payouts");
+  const scams = usePaged<CallSummary>("/calls", "verdict=scam");
+  const quoted = usePaged<Policy>("/policies", "status=quoted");
+  const paid = usePaged<Policy>("/policies", "status=paid");
   if (!family) return null;
-  const scams = calls.data?.items.filter((c) => c.verdict === "scam").length ?? 0;
+  const total = (p: { data: { total: number } | null }) => p.data?.total ?? 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -31,7 +34,7 @@ export function HomeScreen() {
       <StatTile i={3} label="Members" value={String(members.length)} href="/family"
         hint={members.length ? "Manage family" : "Add a member to start"} />
       <StatTile i={4} label="Active cover" value={String(active.data?.total ?? 0)} href="/cover"
-        hint={active.data?.total ? "Policies protecting your income" : "Get a weather quote"} />
+        hint={`${total(paid)} paid out · ${total(quoted)} quotes waiting`} />
 
       <Card i={5} title="Recent call risk" more="/shield" className="md:col-span-2">
         {calls.data?.items.length ? (
@@ -40,7 +43,7 @@ export function HomeScreen() {
             <p className="flex flex-wrap gap-4 text-xs text-text-300">
               <Legend tone="dash-bar-scam" label="Scam" /><Legend tone="dash-bar-warn" label="Suspicious" />
               <Legend tone="dash-bar-safe" label="Safe" />
-              <span className="ml-auto">{scams} of the last {calls.data.items.length} were scams</span>
+              <span className="ml-auto">{total(scams)} scams caught in {total(calls)} checks</span>
             </p>
           </>
         ) : (

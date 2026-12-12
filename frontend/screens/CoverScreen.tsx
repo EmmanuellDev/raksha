@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { AudioRecorder } from "@/components/AudioRecorder";
-import { CoverStats } from "@/components/cover/CoverStats";
 import { perilIcon, withPeril } from "@/components/cover/perils";
 import { order } from "@/components/dash/parts";
 import { DemoPanel } from "@/components/DemoPanel";
@@ -23,7 +22,7 @@ import type { Policy, PolicyStatus } from "@/types/api";
 const STATUSES: PolicyStatus[] = ["quoted", "active", "paid", "expired", "refused"];
 const PERIL_CHIPS = ["cyclone", "heavy_rain", "heatwave", "scam"] as const;
 
-/** Cover: totals, the three-step quote studio (who, what by voice or text, price), the quote with payment,
+/** Cover: the three-step quote studio (who, what by voice or text, price), the quote with payment,
  *  the family's policies filtered by status, and the demo weather lab. */
 export function CoverScreen() {
   const { api, useFamily } = useServices();
@@ -40,12 +39,8 @@ export function CoverScreen() {
   const [quote, setQuote] = useState<Policy | null>(null);
   const [lowBalance, setLowBalance] = useState(false);
   const [status, setStatus] = useState<PolicyStatus | "">("");
-  const [version, setVersion] = useState(0);
   const request = useRef<HTMLTextAreaElement>(null);
-  const changed = () => {
-    policies.reload();
-    setVersion((v) => v + 1);
-  };
+  const changed = () => policies.reload();
   const policies = usePaged<Policy>("/policies", status ? `status=${status}` : "");
 
   const ready = memberId !== null && (mode === "text" ? text.trim().length > 0 : audio !== null);
@@ -102,7 +97,6 @@ export function CoverScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <CoverStats version={version} />
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="flex flex-col gap-4">
           <section className="dash-card dash-in shield-studio flex flex-col gap-5 p-6" style={order(5)}>

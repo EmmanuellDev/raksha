@@ -80,12 +80,16 @@ describe("HomeScreen", () => {
   it("fills the bento from the family and the three lists", async () => {
     const payout: Payout = { id: 1, policy_id: 1, trigger_event_id: 1, amount: 10000, audio_file: null, created_at: "2026-12-12T10:00:00Z" };
     const api = fakeApi((path) => {
-      if (path.startsWith("GET /calls")) return page([call(1, "scam", 0.99, "2026-12-12T10:00:00Z"), call(2, "safe", 0.02, "2026-12-11T10:00:00Z")]);
+      if (path.includes("verdict=scam")) return { ...page([]), total: 6 };
+      if (path.includes("status=paid")) return { ...page([]), total: 1 };
+      if (path.includes("status=quoted")) return { ...page([]), total: 2 };
+      if (path.startsWith("GET /calls")) return { ...page([call(1, "scam", 0.99, "2026-12-12T10:00:00Z"), call(2, "safe", 0.02, "2026-12-11T10:00:00Z")]), total: 9 };
       if (path.startsWith("GET /payouts")) return page([payout]);
       return page([]);
     });
     renderWith(<HomeScreen />, api);
-    await waitFor(() => expect(screen.getByText("1 of the last 2 were scams")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("6 scams caught in 9 checks")).toBeInTheDocument());
+    expect(screen.getByText("1 paid out · 2 quotes waiting")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem", { name: /risk/ })).toHaveLength(2);
     expect(screen.getByText("+₹10,000")).toBeInTheDocument();
     expect(screen.getByText("fisherman")).toBeInTheDocument();
@@ -102,7 +106,7 @@ describe("Scam Shield", () => {
     expect(pushLevel([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
   });
 
-  it("asks the API for each verdict's total and shows past checks with their risk", async () => {
+  it("shows no totals of its own, just the studio and past checks with their risk", async () => {
     const { ShieldScreen } = await import("@/screens/ShieldScreen");
     const api = fakeApi((path) => {
       if (path.includes("verdict=scam")) return { ...page([]), total: 4 };
@@ -114,7 +118,7 @@ describe("Scam Shield", () => {
     expect(screen.getByRole("radio", { name: /Ravi/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Record" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check this call" })).toBeDisabled();
-    await waitFor(() => expect(screen.getByText("4")).toBeInTheDocument());
+    expect(screen.queryByText("Scams caught")).toBeNull();
   });
 });
 

@@ -45,12 +45,11 @@ describe("CoverScreen", () => {
     expect(useUiStore.getState().toasts[0].message).toContain("Cover active");
   });
 
-  it("fills the request from a peril chip and shows family-wide totals", async () => {
-    const api = fakeApi(routes({ "GET /policies?page=1&page_size=10&status=active&v=0": { ...page([]), total: 2 } }));
-    renderWith(<CoverScreen />, api);
+  it("fills the request from a peril chip", () => {
+    renderWith(<CoverScreen />, fakeApi(routes()));
     fireEvent.click(screen.getByRole("button", { name: "Heatwave" }));
     expect(screen.getByLabelText("Your request")).toHaveValue("Heatwave cover, ");
-    expect(await screen.findByText("2")).toBeInTheDocument();
+    expect(screen.queryByText("Quotes waiting")).toBeNull();
   });
 
   it("points to the wallet when the balance is too low", async () => {

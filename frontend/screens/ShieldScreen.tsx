@@ -9,7 +9,6 @@ import { order } from "@/components/dash/parts";
 import { PagedList } from "@/components/PagedList";
 import { initials } from "@/components/shell/FamilyRail";
 import { MemberPicker } from "@/components/shield/MemberPicker";
-import { ShieldStats } from "@/components/shield/ShieldStats";
 import { StatusBadge, VERDICT_TONE } from "@/components/StatusBadge";
 import { usePaged } from "@/components/usePaged";
 import { mutedClass, primaryButtonClass, shortDate } from "@/components/ui";
@@ -19,14 +18,13 @@ import type { CallDetail, CallSummary } from "@/types/api";
 
 const RISK_TEXT = { scam: "text-danger-500", suspicious: "text-warn-500", safe: "text-safe-500" } as const;
 
-/** Scam Shield: totals, the call studio (who, record or upload, check), the verdict, and past checks. */
+/** Scam Shield: the call studio (who, record or upload, check), the verdict, and past checks. */
 export function ShieldScreen() {
   const { api, useFamily } = useServices();
   const members = useFamily((s) => s.members);
   const refresh = useFamily((s) => s.refresh);
   const notifyError = useUiStore((s) => s.notifyError);
   const history = usePaged<CallSummary>("/calls");
-  const [version, setVersion] = useState(0);
   const [memberId, setMemberId] = useState<number | null>(members[0]?.id ?? null);
   const [audio, setAudio] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +41,6 @@ export function ShieldScreen() {
     try {
       setResult(await api.postForm<CallDetail>("/calls/analyze", form));
       history.reload();
-      setVersion((v) => v + 1);
       await refresh();
     } catch (err) {
       notifyError(err);
@@ -54,7 +51,6 @@ export function ShieldScreen() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ShieldStats version={version} />
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="flex flex-col gap-4">
           <section className="dash-card dash-in shield-studio flex flex-col gap-5 p-6" style={order(5)}>
