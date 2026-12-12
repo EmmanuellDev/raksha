@@ -10,7 +10,7 @@ export const REFUSAL_TEXT: Record<RefusalReason, string> = {
   REGION_NOT_SERVED: "We don't offer cover in this district yet.",
   PERIL_NOT_COVERED: "We don't cover this risk.",
   DUPLICATE_ACTIVE_POLICY: "This member already has active cover for this risk.",
-  OVER_INSURED: "The cover asked for is more than four weeks of income.",
+  OVER_INSURED: "The cover asked for is more than the most allowed for this weekly income.",
   UNAFFORDABLE: "The premium would be too large a share of weekly income.",
   EVENT_IMMINENT: "The forecast already shows this event coming, so it can't be insured now.",
 };

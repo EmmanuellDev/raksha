@@ -28,7 +28,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await login({ phone: `${config.phoneCountryCode}${phone}`, pin });
-      router.replace("/");
+      router.replace("/home");
     } catch (err) {
       setError(describeError(err));
       setFailures((n) => n + 1);

@@ -3,10 +3,23 @@ import type { ReactElement } from "react";
 import { vi } from "vitest";
 import { create } from "zustand";
 
+import type { Rules } from "@/components/info/rules";
 import { ApiError, type ApiClient } from "@/lib/apiClient";
 import { ServicesProvider } from "@/lib/apiContext";
 import type { FamilyState, UseFamily } from "@/store/familyStore";
 import type { FamilyWithWallet, Member, Page } from "@/types/api";
+
+/** What GET /info/rules returns in the tests (mirrors backend/.env.test). */
+export const RULES: Rules = {
+  safety_score_per_scam: 5,
+  safety_score_max: 100,
+  safety_discount_pct_per_point: 0.2,
+  safety_discount_max_pct: 20,
+  max_cover_weeks_of_income: 4,
+  policy_term_days: 7,
+  wallet_topup_max: 50000,
+  languages: ["hi-IN", "en-IN"],
+};
 
 export const FAMILY: FamilyWithWallet = {
   id: 7,

@@ -4,22 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ usePathname: () => "/info", useRouter: () => ({ replace: vi.fn() }) }));
 
 import { activeTopic } from "@/components/info/useActiveTopic";
-import { discountFor, languageName, listWords, scamsToMax, type Rules } from "@/components/info/rules";
+import { discountFor, heardIn, languageName, listWords, scamsToMax } from "@/components/info/rules";
 import { NAV, titleFor } from "@/components/shell/nav";
 import { SideRail } from "@/components/shell/SideRail";
 import { InfoScreen, TOPICS } from "@/screens/InfoScreen";
-import { FAMILY, apiError, fakeApi, renderWith } from "./helpers/services";
+import { FAMILY, RULES, apiError, fakeApi, renderWith } from "./helpers/services";
 
-const RULES: Rules = {
-  safety_score_per_scam: 5,
-  safety_score_max: 100,
-  safety_discount_pct_per_point: 0.2,
-  safety_discount_max_pct: 20,
-  max_cover_weeks_of_income: 4,
-  policy_term_days: 7,
-  wallet_topup_max: 50000,
-  languages: ["hi-IN", "en-IN"],
-};
 
 describe("rules helpers", () => {
   it("works out the discount, capped, and the scams left to the maximum", () => {
@@ -34,6 +24,8 @@ describe("rules helpers", () => {
     expect(languageName("xx")).toBe("xx");
     expect(listWords(["Hindi", "English", "Odia"])).toBe("Hindi, English and Odia");
     expect(listWords(["Hindi"])).toBe("Hindi");
+    expect(listWords(["Hindi", "English", "Odia"], "or")).toBe("Hindi, English or Odia");
+    expect(heardIn(RULES)).toBe("Hindi or English");
   });
 });
 
@@ -58,6 +50,7 @@ describe("InfoScreen", () => {
     expect(screen.getByText(/up to ₹50,000 at a time/)).toBeInTheDocument();
     expect(screen.getByText(/Calls are understood in Hindi and English/)).toBeInTheDocument();
     expect(screen.getByText(/start 7-day cover/)).toBeInTheDocument();
+    expect(screen.getByText(/more than the most allowed for this weekly income\. \(At most 4 weeks of income\.\)/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Scam Shield" })[0]).toHaveAttribute("href", "#shield");
     expect(FAMILY.safety_score).toBe(30);
   });

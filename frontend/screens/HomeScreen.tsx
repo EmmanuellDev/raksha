@@ -3,6 +3,8 @@
 import Link from "next/link";
 
 import { Card, RiskBars, StatTile, order } from "@/components/dash/parts";
+import { heardIn } from "@/components/info/rules";
+import { useRules } from "@/components/info/useRules";
 import { PERIL_LABEL } from "@/components/QuoteCard";
 import { initials } from "@/components/shell/FamilyRail";
 import { Icon } from "@/components/shell/icons";
@@ -15,6 +17,7 @@ import type { CallSummary, Payout, Policy } from "@/types/api";
 /** Bento dashboard: four headline tiles, recent call risk, the call check, payouts, family, cover and calls. */
 export function HomeScreen() {
   const { useFamily } = useServices();
+  const { rules } = useRules();
   const family = useFamily((s) => s.family);
   const members = useFamily((s) => s.members);
   const active = usePaged<Policy>("/policies", "status=active");
@@ -54,7 +57,7 @@ export function HomeScreen() {
       <section className="dash-card dash-in dash-glow flex flex-col justify-between gap-4 p-5" style={order(6)}>
         <div>
           <h2 className="font-semibold text-text-100">Got a strange call?</h2>
-          <p className="mt-2 text-sm text-text-300">Record or upload it. Raksha listens in Odia, Hindi or English and warns the family.</p>
+          <p className="mt-2 text-sm text-text-300">Record or upload it. Raksha listens for scam signs{rules && ` in ${heardIn(rules)}`} and warns the family.</p>
         </div>
         <Link href="/shield" className="dash-cta justify-center"><Icon name="phone" className="h-4 w-4" />Check a call</Link>
       </section>

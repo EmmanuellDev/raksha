@@ -10,7 +10,7 @@ import { SideRail } from "@/components/shell/SideRail";
 import { greetingFor, TopBar } from "@/components/shell/TopBar";
 import { HomeScreen } from "@/screens/HomeScreen";
 import type { CallSummary, Payout } from "@/types/api";
-import { FAMILY, MEMBER, fakeApi, page, renderWith } from "./helpers/services";
+import { FAMILY, MEMBER, RULES, apiError, fakeApi, page, renderWith } from "./helpers/services";
 
 const call = (id: number, verdict: CallSummary["verdict"], p: number, at: string): CallSummary => ({
   id, member_id: 3, verdict, scam_type: null, scam_probability: p, created_at: at,
@@ -25,8 +25,8 @@ describe("shell helpers", () => {
   });
 
   it("matches the current section and its title", () => {
-    expect(isActive("/", "/")).toBe(true);
-    expect(isActive("/shield/4", "/")).toBe(false);
+    expect(isActive("/home", "/home")).toBe(true);
+    expect(isActive("/shield/4", "/home")).toBe(false);
     expect(isActive("/shield/4", "/shield")).toBe(true);
     expect(titleFor("/shield/4")).toBe("Scam Shield");
     expect(titleFor("/nowhere")).toBe("Raksha");
@@ -80,6 +80,7 @@ describe("HomeScreen", () => {
   it("fills the bento from the family and the three lists", async () => {
     const payout: Payout = { id: 1, policy_id: 1, trigger_event_id: 1, amount: 10000, audio_file: null, created_at: "2026-12-12T10:00:00Z" };
     const api = fakeApi((path) => {
+      if (path === "GET /info/rules") return RULES;
       if (path.includes("verdict=scam")) return { ...page([]), total: 6 };
       if (path.includes("status=paid")) return { ...page([]), total: 1 };
       if (path.includes("status=quoted")) return { ...page([]), total: 2 };
@@ -94,6 +95,15 @@ describe("HomeScreen", () => {
     expect(screen.getByText("+₹10,000")).toBeInTheDocument();
     expect(screen.getByText("fisherman")).toBeInTheDocument();
     expect(screen.getByText("No active cover.")).toBeInTheDocument();
+    expect(screen.getByText("Record or upload it. Raksha listens for scam signs in Hindi or English and warns the family.")).toBeInTheDocument();
+  });
+
+  it("still offers the call check, without naming languages, when the rules can't be loaded", async () => {
+    const api = fakeApi((path) => (path === "GET /info/rules" ? apiError("SOMETHING_NEW", 500) : page([])));
+    renderWith(<HomeScreen />, api);
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/info/rules"));
+    expect(screen.getByText("Record or upload it. Raksha listens for scam signs and warns the family.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Check a call" }).length).toBeGreaterThan(0);
   });
 });
 
@@ -109,6 +119,7 @@ describe("Scam Shield", () => {
   it("shows no totals of its own, just the studio and past checks with their risk", async () => {
     const { ShieldScreen } = await import("@/screens/ShieldScreen");
     const api = fakeApi((path) => {
+      if (path === "GET /info/rules") return RULES;
       if (path.includes("verdict=scam")) return { ...page([]), total: 4 };
       if (path.includes("verdict=")) return { ...page([]), total: 1 };
       return page([call(9, "scam", 0.93, "2026-12-12T10:00:00Z")]);
@@ -119,6 +130,7 @@ describe("Scam Shield", () => {
     expect(screen.getByRole("button", { name: "Record" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check this call" })).toBeDisabled();
     expect(screen.queryByText("Scams caught")).toBeNull();
+    expect(await screen.findByText(/Raksha listens for scam signs in Hindi or English\./)).toBeInTheDocument();
   });
 });
 

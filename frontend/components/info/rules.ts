@@ -31,10 +31,13 @@ export const scamsToMax = (score: number, rules: Rules): number =>
 export const num = (n: number): string => String(Math.round(n * 100) / 100);
 
 /** A list in plain words: ["a", "b", "c"] → "a, b and c". */
-export function listWords(items: string[]): string {
+export function listWords(items: string[], joiner: "and" | "or" = "and"): string {
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${joiner} ${items[items.length - 1]}`;
 }
+
+/** The languages calls are understood in, as words: "Hindi or English". */
+export const heardIn = (rules: Rules): string => listWords(rules.languages.map(languageName), "or");
 
 /** ₹ with Indian digit grouping. */
 export const rupeesOf = (amount: number): string => `₹${Math.round(amount).toLocaleString("en-IN")}`;

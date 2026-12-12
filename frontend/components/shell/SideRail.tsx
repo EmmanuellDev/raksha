@@ -15,7 +15,7 @@ import { isActive, NAV } from "@/components/shell/nav";
 export function SideRail({ onLogout }: { onLogout: () => void }) {
   return (
     <nav aria-label="Sections" data-rail className="dash-glass dash-rail fixed inset-y-4 left-4 z-40 hidden flex-col justify-between rounded-3xl py-4 lg:flex">
-      <Link href="/" className="dash-rail-row">
+      <Link href="/home" className="dash-rail-row">
         <span className="dash-rail-icon"><Image src="/logo.svg" alt="" width={30} height={30} priority /></span>
         <span className="dash-rail-label font-display text-lg text-text-100">Raksha</span>
       </Link>
