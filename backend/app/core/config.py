@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     REFRESH_COOKIE_SECURE: bool
     REFRESH_COOKIE_SAMESITE: Literal["lax", "strict", "none"]
 
+    RISK_MODEL_BASE_URL: str = Field(pattern=r"^https?://")
+    PROVIDER_TIMEOUT_SECONDS: float = Field(gt=0)
+
     FIREBASE_PROJECT_ID: str = Field(min_length=1)
     FIREBASE_SERVICE_ACCOUNT_PATH: str = Field(min_length=1)
 
