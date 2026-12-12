@@ -19,7 +19,7 @@ TRAIN_PATH = Path("data/train.jsonl")
 RUNS_PATH = Path("runs.json")
 ARTIFACTS = Path("artifacts")
 POLL_SECONDS = 30
-MAX_ITERATIONS = 2
+MAX_ITERATIONS = 1
 DATASET_READY = {"succeeded", "ready"}
 DATASET_FAILED = {"failed", "preprocessing_failed"}
 
@@ -33,12 +33,13 @@ def save_runs(runs: list[dict]) -> None:
 
 
 def run_body(dataset_id: str, model: str, idempotency_key: str) -> dict:
+    # No column_mapping: the raw upload already mapped prompt/completion, and a run-level mapping would have to name
+    # the processed dataset's internal columns (Adaption rejects the file headers with HTTP 400).
     return {
         "dataset_id": dataset_id,
         "model": model,
         "training_method": "instruction",
         "data_format": "instruction",
-        "column_mapping": {"prompt": "prompt", "completion": "completion"},
         "hyperparams": {"training_type": "lora"},
         "augmentation_domain_rows": 0,
         "augmentation_general_rows": 0,
@@ -47,7 +48,7 @@ def run_body(dataset_id: str, model: str, idempotency_key: str) -> dict:
     }
 
 
-def start(api: AdaptionApi, settings: AdaptionSettings, confirm: bool) -> None:
+def start(api: AdaptionApi, settings: AdaptionSettings, confirm: bool, dataset_id: str | None) -> None:
     rows = sum(1 for line in TRAIN_PATH.read_text(encoding="utf-8").splitlines() if line.strip())
     models = {m["id"]: m for m in api.list_models()}
     model = models.get(settings.RISK_BASE_MODEL)
@@ -59,8 +60,11 @@ def start(api: AdaptionApi, settings: AdaptionSettings, confirm: bool) -> None:
         print("DRY RUN: nothing uploaded or launched. Rerun with --confirm to spend credits.")
         return
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    dataset_id = api.upload_raw_jsonl(f"raksha-risk-train-{stamp}", TRAIN_PATH, "prompt", "completion")
-    print(f"uploaded dataset_id={dataset_id}; waiting for processing")
+    if dataset_id is None:
+        dataset_id = api.upload_raw_jsonl(f"raksha-risk-train-{stamp}", TRAIN_PATH, "prompt", "completion")
+        print(f"uploaded dataset_id={dataset_id}; waiting for processing")
+    else:
+        print(f"reusing uploaded dataset_id={dataset_id}")
     _wait_dataset(api, dataset_id)
     run = api.create_run(run_body(dataset_id, model["id"], f"raksha-risk-{stamp}"))
     experiment_id = run.get("id") or run.get("experiment_id")
@@ -113,12 +117,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["start", "status", "download"])
     parser.add_argument("--confirm", action="store_true", help="with start: upload and launch (spends credits)")
+    parser.add_argument("--dataset-id", help="with start: reuse an already-uploaded training dataset")
     args = parser.parse_args()
     settings = AdaptionSettings()  # type: ignore[call-arg]
     api = AdaptionApi(settings)
     try:
         if args.command == "start":
-            start(api, settings, args.confirm)
+            start(api, settings, args.confirm, args.dataset_id)
         elif args.command == "status":
             status(api)
         else:
