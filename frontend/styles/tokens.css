@@ -1,0 +1,27 @@
+/* "Dusk Dune" design tokens. The only place raw colour values live (see plan.md → UI theme). */
+@theme {
+  --color-ink-950: #0e0e0e;
+  --color-ink-900: #151413;
+  --color-ink-850: #1c1b1a;
+  --color-ink-800: #2a2a2a;
+  --color-line-700: #2e2d2b;
+  --color-dusk-teal-700: #2b3a3c;
+  --color-dusk-teal-500: #4a5a58;
+  --color-haze-400: #b8826a;
+  --color-ember-600: #c2501f;
+  --color-ember-500: #e0612b;
+  --color-ember-300: #f08a55;
+  --color-text-100: #ededea;
+  --color-text-300: #b9b7b2;
+  --color-text-500: #7c7a75;
+  --color-safe-500: #5fa37a;
+  --color-warn-500: #e0a43b;
+  --color-danger-500: #d9473a;
+  --color-info-500: #6e8c8a;
+
+  --radius-xs: 2px;
+}
+
+:root {
+  --dusk-gradient: linear-gradient(180deg, #2b3a3c 0%, #4a5a58 25%, #b8826a 45%, #e0612b 62%, #151413 85%);
+}

@@ -277,9 +277,11 @@ The frontend maps each `code` to a toast message, and unknown codes show the gen
 - Pricing: `SAFETY_DISCOUNT_MAX_PCT`
 - App: `LOG_LEVEL`, `CORS_ORIGINS`
 - Auth: `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `PIN_MIN_LENGTH`, `PIN_MAX_LENGTH`, `PIN_MAX_ATTEMPTS`, `PIN_LOCK_MINUTES`, `BCRYPT_ROUNDS`
+- Refresh cookie: `REFRESH_COOKIE_NAME`, `REFRESH_COOKIE_SECURE`, `REFRESH_COOKIE_SAMESITE` (local: false + lax; cross-site deploy: true + none)
 - Firebase: `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_PATH`
-- Frontend Firebase: `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-- Frontend: `NEXT_PUBLIC_API_BASE_URL`
+- Seed script only: `SEED_DEMO_PHONE`, `SEED_DEMO_PIN`
+- Frontend Firebase: `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
+- Frontend: `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_PHONE_COUNTRY_CODE`, `NEXT_PUBLIC_PIN_MIN_LENGTH`, `NEXT_PUBLIC_PIN_MAX_LENGTH`
 
 ## Timeline (Sat 12 Dec → Sun 13 Dec, 11 AM)
 1. **First 2 hours:**
@@ -512,6 +514,9 @@ Done when: all of step 10 is green, `GET /api/v1/health` returns 200 locally, an
   - Login page
   - `authStore`, and route protection
 - Tests: register with a mocked Firebase token, phone already taken, wrong PIN, lockout returning 423, refresh rotation, logout revoking the token, 401 for missing, invalid or expired tokens, 403 for another family's data.
+
+**Phase 3 result (12 Dec): done.** Decisions: the family is created at signup (`/auth/register` takes `family: {name, district, preferred_language}`), and `GET /families/{id}` (ownership-checked) moved forward from Phase 5. The refresh token lives only in an httpOnly cookie scoped to `/api/v1/auth`; the access token is kept in memory and sent as Bearer, and a reload restores the session through `/auth/refresh`. Refresh tokens rotate, and reusing a revoked one revokes all of that user's tokens. The 5th wrong PIN returns 423 and locks for `PIN_LOCK_MINUTES`. Unknown phones cost the same bcrypt time as real ones. The seed adds a demo login user (`SEED_DEMO_PHONE` = the Firebase test number, `SEED_DEMO_PIN` in `backend/.env`). Backend 130 tests, frontend 34 tests, ruff, eslint, tsc, build and the file-length check pass. A live smoke run against real Firebase confirmed: bogus token → 401, seed login, /me, own family 200, cookie refresh, logout, lockout → 423; logs contain no tokens, cookies or PINs.
+- Follow-ups (12 Dec): real signup verified end to end in Chrome with the Firebase test number (OTP → real ID token → backend verify ~1 s → user + family created → dashboard). It first failed with `auth/operation-not-allowed` because the Firebase **SMS region policy** did not allow India; it is now set to Allow → India (IN) only. The "Dusk Dune" colour tokens were pulled forward from Phase 7 (`frontend/styles/tokens.css`, used by the auth pages and home). The `(app)` layout guard now always renders `{children}` (Next 16.3 instant-navigation validation) and pages gate their content with `<SignedIn>`.
 
 ### Phase 4: Adaption risk model (runs in parallel with Phases 3 and 5)
 - `ml/generate_dataset.py`: use Adaption "Invent a Dataset" to create:

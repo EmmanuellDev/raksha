@@ -1,16 +1,18 @@
 """App factory: settings, logging, database, middleware, error handlers, routers."""
+import uuid
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.clients.firebase_client import build_firebase_app
 from app.core.config import Settings, load_settings
+from app.core.constants import API_PREFIX
 from app.core.database import build_engine, build_session_factory
 from app.core.error_handlers import register_error_handlers
 from app.core.logging import configure_logging
 from app.middleware.request_id import RequestIdMiddleware
 from app.middleware.request_logging import RequestLoggingMiddleware
-from app.routes import health
-
-API_PREFIX = "/api/v1"
+from app.routes import auth, families, health
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,11 +22,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = build_engine(settings.DATABASE_URL)
     app.state.session_factory = build_session_factory(app.state.engine)
+    app.state.firebase_app = build_firebase_app(settings, name=f"raksha-{uuid.uuid4().hex}")
 
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
     app.add_middleware(RequestIdMiddleware)
     register_error_handlers(app)
-    app.include_router(health.router, prefix=API_PREFIX)
+    for router in (health.router, auth.router, families.router):
+        app.include_router(router, prefix=API_PREFIX)
     return app
