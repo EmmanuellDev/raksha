@@ -82,3 +82,22 @@ Calls on the wrong side of alert / no alert at the best setting:
 <!-- REALWORLD:END -->
 
 The Prune demand check in the backend (`backend/scripts/eval_demand_check.py`) lowers a verdict one level when the caller asked for nothing a fraudster asks for. At 0.85 / 0.6 it cuts genuine calls flagged from 29% to 7% while every scam still alerts; see `eval/results_demand_check.json`.
+
+## Retraining attempt on speech-to-text-style calls (12 Dec, not adopted)
+**Why:** the first dataset is "Caller:/Receiver:" dialogue, while Gnani returns one unlabelled stream, and the model over-flagged ordinary calls in that form.
+**What:**
+- **Data:** a 600-row Adaption top-up, `generate_dataset.py --job raksha-scam-calls-asr`, 60 credits. All rows are one stream with no speaker labels, but only 33% are genuine calls (asked for 55%).
+- **Split:** `prepare_dataset.py` kept the original split byte-identical and split the top-up on its own (1,665 train rows, a 294-row holdout).
+- **Training:** AutoScientist run `6343b21d-7c66-44e9-8f32-ef3cda57349d`, 17 min, win rate 0.660 (first run 0.633).
+
+| On the same tests | Current model (`03f7bbfb…`) | Retrained (`6343b21d…`) |
+|---|---|---|
+| Holdout (294 rows): scam-detection recall | **0.972** | 0.929 |
+| Holdout: scam-detection precision | 0.913 | **0.963** |
+| Holdout: call-type accuracy | 0.795 | **0.838** |
+| Real-world (40), 0.85 / 0.6, with the Prune check: scams alerted | **100%** | 95% |
+| Real-world, with the Prune check: genuine calls flagged | 7% | **0%** |
+| Real-world, with the Prune check: suspicious alerted | **67%** | 50% |
+
+**Decision: keep the current model.** The retrained model flags fewer genuine calls, but it misses a scam: a credit-card "fake KYC" call it scores 0.25, where the current model scores 0.69. For Scam Shield a missed scam costs more than a false alarm, and lower thresholds don't recover that scam. The top-up is parked in `data/raw-unused/` (git-ignored) and the comparison is in `eval/retrain_asr/`. A better next try is the same top-up with more genuine calls, plus fake-KYC calls in this speech style.
+

@@ -676,7 +676,10 @@ Carried over:
 - [x] Live microphone test on Scam Shield (Record → allow mic → Check this call). Done 12 Dec: the fake-KYC call played on speaker and recorded through the Mac mic in Chrome → SCAM 99% (fake KYC), red flags and explanation in Odia.
 - [x] Prune model mismatch, fixed 12 Dec. Prune no longer serves `gemini-2.5-flash`: it silently answered with `gemini-3.5-flash-lite` (header `x-prune-original-model`, routing off, so not the "Recommended" mode). Every live test so far (demo calls, Odia fixes, mic test) ran on 3.5 Flash-Lite, so `PRUNE_MODEL=gemini-3.5-flash-lite` now, and `prune_client` refuses any reply whose `x-prune-served-model` differs from `PRUNE_MODEL` (no hidden fallback).
 - [ ] Crop the Gmail address out of the Prune screenshots (`~/Downloads/raksha_prune/`) before using them.
-- [ ] 29% of genuine calls are still flagged by the risk model (see the Phase 4 real-world check).
+- [x] Genuine-call false alarms, done 12 Dec:
+  - **(A)** The README now has "Known limits (Scam Shield)". 29% was the model alone; with the Prune demand check the app flags 7% of genuine calls (1 of 14) and still alerts on every scam.
+  - **(B)** Already in place (the Phase 5 demand check).
+  - **(C)** Retrained on 600 speech-to-text-style calls (60 credits, run `6343b21d`), **not adopted**: 0% false alarms, but it missed a fake-KYC scam (100% → 95% of scams alerted). Details in `ml/README.md`. The app keeps model `03f7bbfb`.
 
 ### Deploy (after the user's approval; last)
 Only after the whole web app is complete and the user approves.
