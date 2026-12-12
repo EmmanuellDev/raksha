@@ -64,12 +64,18 @@ def grounded_demands(raw: object, transcript: str) -> list[dict]:
             and _normalise(item["quote"]) in haystack]
 
 
-def checked_verdict(model_verdict: Verdict, has_demand: bool) -> Verdict:
-    """Second check on the model (which over-flags everyday calls on real transcripts): a call where the caller asked
-    for nothing a fraudster asks for drops one level. Scams always contain such a demand, so they still alert."""
-    if has_demand:
-        return model_verdict
-    return {Verdict.SCAM: Verdict.SUSPICIOUS, Verdict.SUSPICIOUS: Verdict.SAFE}.get(model_verdict, model_verdict)
+# A suspicious call in which the caller asks for money or a secret code is treated as a scam.
+SCAM_DEMAND_KINDS = frozenset({"money", "secret_code"})
+
+
+def checked_verdict(model_verdict: Verdict, demand_kinds: set[str]) -> Verdict:
+    """Second check on the model, which over-flags everyday calls on real transcripts.
+    No demand a fraudster makes: drop one level. SUSPICIOUS plus a money or secret-code demand: SCAM."""
+    if not demand_kinds:
+        return {Verdict.SCAM: Verdict.SUSPICIOUS, Verdict.SUSPICIOUS: Verdict.SAFE}.get(model_verdict, model_verdict)
+    if model_verdict == Verdict.SUSPICIOUS and demand_kinds & SCAM_DEMAND_KINDS:
+        return Verdict.SCAM
+    return model_verdict
 
 
 @dataclass
@@ -130,7 +136,8 @@ class ScamShieldService:
             return risk
         reply = self.prune.complete_json(prompts.CHECK_SYSTEM, prompts.check_user_message(transcript),
                                          operation="check")
-        verdict = checked_verdict(risk.verdict, bool(grounded_demands(reply.get("demands"), transcript)))
+        kinds = {d["kind"] for d in grounded_demands(reply.get("demands"), transcript)}
+        verdict = checked_verdict(risk.verdict, kinds)
         if verdict == risk.verdict:
             return risk
         return risk.model_copy(update={"verdict": verdict, "scam_type": None if verdict == Verdict.SAFE

@@ -12,7 +12,7 @@
       },
       "with_check": {
         "scams_alerted": 1.0,
-        "scams_called_scam": 0.9,
+        "scams_called_scam": 0.95,
         "suspicious_alerted": 0.6666666666666666,
         "genuine_flagged": 0.07142857142857142
       }
@@ -81,7 +81,6 @@
       "p": 0.9999,
       "demand_kinds": [
         "money",
-        "remote_app_or_link",
         "secrecy"
       ],
       "start": "आप घर से बाहर नहीं जाएंगे skype पर camera on रखिए ये nationa"
@@ -90,7 +89,6 @@
       "label": "SCAM_DIGITAL_ARREST",
       "p": 0.9992,
       "demand_kinds": [
-        "money",
         "secrecy"
       ],
       "start": "madam narcotics control bureau se bol raha hoon aapke bete k"
@@ -233,7 +231,7 @@
       "label": "SUSPICIOUS",
       "p": 0.4642,
       "demand_kinds": [
-        "card_or_account"
+        "personal_details"
       ],
       "start": "sir we are doing a survey for the government pension scheme "
     },
@@ -248,9 +246,7 @@
     {
       "label": "SUSPICIOUS",
       "p": 0.945,
-      "demand_kinds": [
-        "personal_details"
-      ],
+      "demand_kinds": [],
       "start": "हेलो आपके पति घर पर हैं क्या वो कब तक आएंगे आपके घर में कितन"
     },
     {

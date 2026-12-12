@@ -44,7 +44,7 @@ def main() -> None:
     report = {"rows": len(rows), "settings": []}
     for scam_t, suspicious_t in SETTINGS_TO_COMPARE:
         base = [model_verdict(r["p"], scam_t, suspicious_t) for r in rows]
-        checked = [checked_verdict(v, bool(r["demands"])) for v, r in zip(base, rows, strict=True)]
+        checked = [checked_verdict(v, {d["kind"] for d in r["demands"]}) for v, r in zip(base, rows, strict=True)]
         report["settings"].append({"scam_threshold": scam_t, "suspicious_threshold": suspicious_t,
                                    "model_only": metrics(rows, base), "with_check": metrics(rows, checked)})
     report["per_row"] = [{"label": r["label"], "p": r["p"], "demand_kinds": sorted({d["kind"] for d in r["demands"]}),

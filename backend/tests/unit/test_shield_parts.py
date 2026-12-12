@@ -45,7 +45,16 @@ def test_demands_are_grounded_and_typed():
 def test_checked_verdict_drops_one_level_without_demand():
     from app.models.enums import Verdict
     from app.services.scam_shield_service import checked_verdict
-    assert checked_verdict(Verdict.SCAM, False) == Verdict.SUSPICIOUS
-    assert checked_verdict(Verdict.SUSPICIOUS, False) == Verdict.SAFE
-    assert checked_verdict(Verdict.SAFE, False) == Verdict.SAFE
-    assert checked_verdict(Verdict.SCAM, True) == Verdict.SCAM
+    assert checked_verdict(Verdict.SCAM, set()) == Verdict.SUSPICIOUS
+    assert checked_verdict(Verdict.SUSPICIOUS, set()) == Verdict.SAFE
+    assert checked_verdict(Verdict.SAFE, set()) == Verdict.SAFE
+    assert checked_verdict(Verdict.SCAM, {"secrecy"}) == Verdict.SCAM
+
+
+def test_suspicious_with_money_or_code_demand_becomes_scam():
+    from app.models.enums import Verdict
+    from app.services.scam_shield_service import checked_verdict
+    assert checked_verdict(Verdict.SUSPICIOUS, {"money"}) == Verdict.SCAM
+    assert checked_verdict(Verdict.SUSPICIOUS, {"secret_code", "secrecy"}) == Verdict.SCAM
+    assert checked_verdict(Verdict.SUSPICIOUS, {"personal_details", "card_or_account"}) == Verdict.SUSPICIOUS
+    assert checked_verdict(Verdict.SAFE, {"money"}) == Verdict.SAFE  # the check only runs on non-safe verdicts

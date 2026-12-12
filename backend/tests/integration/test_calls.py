@@ -53,6 +53,7 @@ def test_safe_call_has_no_red_flags_and_no_score(auth_client, shield, family):
 
 def test_suspicious_band(auth_client, shield, family):
     shield.risk.p_scam = 0.45
+    shield.prune.check_reply = {"demands": [{"quote": "Aap digital arrest mein hain", "kind": "secrecy"}]}
     assert analyze(auth_client, family).json()["verdict"] == "suspicious"
 
 
@@ -71,6 +72,14 @@ def test_demand_check_adjusts_verdict(auth_client, shield, family, p_scam, deman
     assert (call["scam_type"] is None) == (verdict == "safe")
     fam = auth_client.get(f"{API}/families/{family['family_id']}", headers=family["headers"]).json()
     assert fam["safety_score"] == 0  # only a confirmed SCAM raises the score
+
+
+def test_suspicious_call_with_money_demand_is_a_scam(auth_client, shield, family):
+    shield.risk.p_scam = 0.45  # SUSPICIOUS from the model; the default fake check finds a grounded money demand
+    call = analyze(auth_client, family).json()
+    assert call["verdict"] == "scam" and call["scam_type"] == "digital_arrest"
+    fam = auth_client.get(f"{API}/families/{family['family_id']}", headers=family["headers"]).json()
+    assert fam["safety_score"] == 5
 
 
 def test_safe_model_verdict_skips_the_check(auth_client, shield, family):
