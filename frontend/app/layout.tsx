@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   metadataBase: siteOrigin(),
   title: "Raksha",
   description: DESCRIPTION,
-  icons: { icon: "/logo.svg" },
   // The share card image comes from app/opengraph-image.tsx.
   openGraph: { type: "website", siteName: "Raksha", title: "Raksha · Some voices lie. Raksha hears them.", description: DESCRIPTION },
   twitter: { card: "summary_large_image" },
