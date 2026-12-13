@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Raksha">
+  <defs>
+    <linearGradient id="rk-g" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#f08a55"/>
+      <stop offset="0.55" stop-color="#e0612b"/>
+      <stop offset="1" stop-color="#c2501f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rk-g)" fill-rule="evenodd" d="
+    M64 6 L111 21 V57 C111 90 91 111 64 123 C37 111 17 90 17 57 V21 Z
+    M74 18.8 L101 27.5 V57 C101 84 86 101 64 111.5
+    C49 103.5 42.5 91 44 79 C45.5 69 51.5 64 59 63
+    L70 63 C75 63.5 79.5 66.5 82.5 71.5 C83.5 66 82 60.5 78.5 57
+    C74 52 68 48.5 61 47
+    C55.5 45.8 52.5 41.5 54.2 36 C56.5 28.5 64 21.5 74 18.8 Z
+    M44 51.5 C47 47.6 53.6 47.4 56.8 51.2 C53.6 54.4 47.4 54.6 44 51.5 Z"/>
+</svg>
