@@ -113,6 +113,8 @@ Repo check: `python3 scripts/check_file_length.py` (no source file over 400 line
 ## Security scan (ArgosX)
 Free deep scan of the live site's public surface, 13 Dec 2026: **VibeScore 94/100** (Security 97, Performance 100, Accessibility 92, UX 88), six findings, nothing critical. After the fixes below, a rescan the same day scored **96/100** with two findings left, both explained below.
 
+**Pro AI scan (signed in), same day: VibeScore 98/100**: UX 100, Functional 100, Performance 100, Security 97, Accessibility 92. ArgosX signed in as two separate test families and replayed every request of one as the other (13 of 13) and every signed-in request with no login (14 of 14): no cross-family data and nothing reachable without signing in. Its only findings were the same two below.
+
 | Finding | Status |
 |---|---|
 | Firebase Web API key visible in the page (low) | By design: a Firebase web key is public and only identifies the project. Raksha uses Firebase for phone sign-in only (no Firestore or Storage); every account and family record lives in the backend behind its own JWT checks. |
