@@ -110,5 +110,14 @@ Repo check: `python3 scripts/check_file_length.py` (no source file over 400 line
 
 **Weather triggers.** Trigger levels were calibrated on the Open-Meteo archive (ERA5); live readings now come from WeatherAPI.com, whose gust figures (the day's strongest hourly gust) may run a little differently.
 
+## Security scan (ArgosX)
+Free deep scan of the live site's public surface, 13 Dec 2026: **VibeScore 94/100**: Security 97, Performance 100, Accessibility 92, UX 88. Nothing critical exposed.
+
+| Finding | Status |
+|---|---|
+| Firebase Web API key visible in the page (low) | By design: a Firebase web key is public and only identifies the project. Raksha uses Firebase for phone sign-in only (no Firestore or Storage); every account and family record lives in the backend behind its own JWT checks. |
+| Colour contrast, 4 elements (medium) | The frosted-glass scam-call transcript in the hero is deliberately blurred and dimmed until the pointer's lens passes over it. That is decoration (exempt under WCAG 1.4.3); every fully visible colour on the page passes AA. |
+| Missing Open Graph tags, canonical link, `robots.txt`, `sitemap.xml` (low) | Fixed: share card image, Open Graph and Twitter tags, canonical links on the public pages, and a robots.txt that keeps crawlers out of signed-in pages and the API. |
+
 ## API
 All routes are under `/api/v1`. `GET /api/v1/health` checks liveness and the database. Errors always use `{"error": {"code", "message", "request_id"}}`; unknown errors return `RAKSHA_INTERNAL_ERROR` (500).
